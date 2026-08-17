@@ -601,8 +601,8 @@ main { overflow: hidden; }
   .article-body h3 { font-size: 21px; }
   .article-body pre { margin-left: -22px; margin-right: -22px; padding: 22px; }
   .article-end { align-items: flex-start; flex-direction: column; gap: 26px; padding: 46px 22px; }
-  .site-footer { grid-template-columns: 1fr 1fr; padding: 45px 22px 55px; }
-  .site-footer > div:last-child { grid-column: 1 / 3; flex-direction: column; }
+  .site-footer { gap: 34px; grid-template-columns: 1fr; padding: 45px 22px 55px; }
+  .site-footer > div:last-child { grid-column: auto; flex-direction: column; }
 }
 
 @media (prefers-reduced-motion: reduce) {
