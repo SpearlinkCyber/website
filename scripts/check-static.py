@@ -109,6 +109,9 @@ def main() -> int:
         "assets/css/site.css",
         "assets/js/analytics.js",
         "assets/js/site.js",
+        "assets/img/brand/spearlink-cover.png",
+        "assets/img/brand/spearlink-profile.png",
+        "assets/img/social/spearlink-share.png",
         "articles/index.html",
         "articles/llm-security-part-1/index.html",
         "articles/llm-security-part-2/index.html",
@@ -158,6 +161,27 @@ def main() -> int:
     for page in analytics_pages:
         if page.is_file() and expected_analytics_path not in page.read_text(encoding="utf-8"):
             errors.append(f"{page.relative_to(root)}: analytics loader missing")
+
+    social_pages = [
+        root / "index.html",
+        root / "about/index.html",
+        *sorted((root / "articles").rglob("index.html")),
+    ]
+    expected_social_metadata = (
+        '<meta property="og:image" content="https://spearlinkcyber.com.au/assets/img/social/spearlink-share.png">',
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="627">',
+        '<meta name="twitter:card" content="summary_large_image">',
+        '<meta name="twitter:image" content="https://spearlinkcyber.com.au/assets/img/social/spearlink-share.png">',
+    )
+    for page in social_pages:
+        if not page.is_file():
+            continue
+        content = page.read_text(encoding="utf-8")
+        for metadata in expected_social_metadata:
+            if metadata not in content:
+                errors.append(f"{page.relative_to(root)}: social preview metadata missing")
+                break
 
     homepage = root / "index.html"
     if homepage.is_file() and "id=\"main\"" not in homepage.read_text(encoding="utf-8"):
