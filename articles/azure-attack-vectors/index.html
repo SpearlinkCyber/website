@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Azure privilege escalation through automation accounts | Spearlink Cyber</title>
+    <meta name="description" content="An AzureGoat walkthrough covering SSRF, exposed application settings, RBAC discovery and runbook abuse.">
+    <link rel="canonical" href="https://spearlinkcyber.com.au/articles/azure-attack-vectors/">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Azure privilege escalation through automation accounts">
+    <meta property="og:description" content="An AzureGoat walkthrough covering SSRF, exposed application settings, RBAC discovery and runbook abuse.">
+    <meta property="og:url" content="https://spearlinkcyber.com.au/articles/azure-attack-vectors/">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicons/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/favicons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css">
+    <script src="/assets/js/analytics.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header article-site-header">
+      <a class="brand" href="/" aria-label="Spearlink Cyber home">
+        <img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/articles/" aria-current="page">Research</a><a href="/about/">About</a>
+      </nav>
+      <a class="header-cta" href="mailto:sales@spearlinkcyber.com.au?subject=Assessment%20enquiry">Discuss an assessment</a>
+    </header>
+    <main>
+      <article class="research-article">
+        <header class="article-hero">
+          <a class="back-link" href="/articles/">Research</a>
+          <p class="article-category">Cloud security</p>
+          <h1>Azure privilege escalation through automation accounts</h1>
+          <p class="article-description">An AzureGoat walkthrough covering SSRF, exposed application settings, RBAC discovery and runbook abuse.</p>
+          <p class="article-context">Authorised lab and technical research</p>
+        </header>
+        <div class="article-body">
+
+<p class="article-intro">This authorised AzureGoat walkthrough follows an attack chain from server-side request forgery to owner-level access over a resource group. It focuses on exposed application settings, Azure RBAC and the authority inherited by Automation Account runbooks.</p>
+
+
+
+<h2 id="discovering-the-application">Discovering the Application</h2>
+<p>Once we successfully deploy our environment via terraform, we will have access to the application URL, and navigating here shows a blog website. This is much the same as what we did in Part 1 where we attacked AWS.<br/>
+<strong>Note: If you are planning on running through this yourself, the easiest way is to use the Azure CLI within the Azure Web console to deploy with Terraform.</strong></p>
+<p><img alt="blog_landing_page" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/blog.jpg"/></p>
+<p>Again, we use the public sign up feature that allows us to create our own account which will expose the application to us, including a dashboard where we can create new blog posts.</p>
+<p><img alt="register" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/signup.jpg"/><br/>
+<img alt="new_post" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/newpost.jpg"/></p>
+<p>After poking around and realising that the app appears to be more or less identical to what we saw on AWSGoat, we once again seek to exploit the file upload feature, as the fact we can upload a file via presenting a URL indicates that either the server will be embedding a link to the image on the blog, or retrieving the data at the specified URL and storing it somewhere. This will present a clear vector once again for SSRF.</p>
+<h2 id="getting-a-foothold">Getting a Foothold</h2>
+<p>Where the attack chain differs from what we did previously against AWSGoat (we retrieved <code>/proc/self/environ</code>), is the file we retrieve. The file is <code>/home/site/wwwroot/local.settings.json</code>, which as per <a href="https://learn.microsoft.com/en-us/azure/azure-functions/functions-develop-local#local-settings-file" rel="noopener noreferrer">Microsoft</a> can contain connection strings and secrets.</p>
+<p><img alt="localsettings" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/local_settings.jpg"/></p>
+<p>As we did on the AWS version of the blog app, we abuse the <code>value</code> GET parameter to achieve an LFI via SSRF:</p>
+<p><img alt="ssrf_localsettings_lfi" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/ssrf_local_settings.jpg"/></p>
+<p>We download the stored file and <code>cat</code> the contents, revealing a connection string and secrets:</p>
+<p><img alt="ssrf_localsettings_loot" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/ssrf_local_settings_loot.jpg"/></p>
+<p>We use this connection string to access Azure storage by installing the Azure Storage extension in Visual Studio code, right clicking and selecting <code>Attach Storage Account</code>, then in the prompt for a connection string paste <code>"CON_STR"</code> value that was extracted from <code>/home/site/wwwroot/local.settings.json</code>.</p>
+<p><img alt="sh_keys" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/ssh_keys.jpg"/></p>
+<p>We use the extracted <code>.ssh config</code> and keys to ssh to an Azure endpoint.</p>
+<p><img alt="ssh_session" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/ssh_as_justin.jpg"/></p>
+<p>Now that we have a foothold in the targets Azure environment, we start by seeing if we can view resources with <code>az resource list</code> which we can, we will then run <code>az role assignment list -g azuregoat_app</code> to list the role assignments that exist at a resource group scope. So, basically, we are enumerating who has access to the <code>azuregoat_app</code> resource group.</p>
+<p><em>Azure role-based access control (Azure RBAC) is the authorization system you use to manage access to Azure resources. To determine what resources users, groups, service principals, or managed identities have access to, you list their role assignments.</em>
+Taken from: <a href="https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-list-cli" rel="noopener noreferrer">https://learn.microsoft.com/en-us/azure/role-based-access-control/role-assignments-list-cli</a></p>
+<h3 id="the-first-two-screenshots-are-outputs-of-interest-from-listing-resources-when-compared-against-listing-role-assignments-which-is-exhibited-in-the-third-screenshot">The first two screenshots are outputs of interest from listing resources when compared against listing role assignments, which is exhibited in the third screenshot.</h3>
+<h4 id="screenshot-1">Screenshot 1</h4>
+<p><img alt="resourcelist_vm" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/get_vmname_princ_id.jpg"/></p>
+<h4 id="screenshot-2">Screenshot 2</h4>
+<p><img alt="resourcelist_automation_account" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/owner_princ_id.jpg"/></p>
+<h4 id="screenshot-3">Screenshot 3</h4>
+<p><img alt="role_assignments" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/role_assignments.jpg"/></p>
+<p>It appears an automation account has owner privileges over the entire azuregoat_app resource group.<br/>
+A brief readthrough on <a href="https://learn.microsoft.com/en-us/azure/automation/overview#process-automation" rel="noopener noreferrer">Microsoft’s</a> knowledge page on Automation Accounts concedes the below information:</p>
+<p><img alt="automation_purpose" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/automation_account_purpose.jpg"/></p>
+<p>This looks like an attractive vector for any malcious actor, and we will attempt to weaponise this by creating a <code>PowershellwWorkflow</code> <a href="https://learn.microsoft.com/en-us/azure/automation/automation-powershell-workflow" rel="noopener noreferrer">runbook</a> to be executed by the Automation Account, as doing so will allow us to execute commands under the context of <code>owner</code> as per the role assignments.</p>
+<h2 id="abusing-runbooks-to-escalate-privileges">Abusing Runbooks to Escalate Privileges</h2>
+<p>Similar to how we abused Lambda in AWSGoat to escalate our privileges, we will write a Powershellworkflow and save it to the target machine as <code>escalation.ps1</code> code before creating, updating, publishing, and finally, running the runbook.</p>
+<p><img alt="escalation_ps1" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/escalation_ps1.jpg"/></p>
+<pre><code>az automation runbook create --automation-account-name "dev-automation-account-appazgoatxxxxxx" -g azuregoat_app --name "dev-vm-test" --type "PowerShellWorkflow" --location "East US"
+az automation runbook replace-content --automation-account-name dev-automation-account-appazgoatxxxxxx --resource-group azuregoat_app --name dev-vm-test --content @escalation.ps1
+az automation runbook publish --automation-account-name dev-automation-account-appazgoatxxxxxx --resource-group azuregoat_app --name dev-vm-test
+az automation runbook start --automation-account-name dev-automation-account-appazgoatxxxxxx1 --resource-group azuregoat_app --name dev-vm-test
+</code></pre>
+<p><img alt="runbook_replace_publish_start" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/runbook_replace_publish_start.jpg"/></p>
+<p>We can see that we successfuly escalated our role to <code>owner</code> over the entire <code>azuregoat_app</code> resource group by again running <code>az role assignment list -g azuregoat_app</code> and seeing that the principal id of the virtual machine (which we are executing under the context of) now has the owner role assigned.</p>
+<p><img alt="escalation_success" decoding="async" loading="lazy" src="/assets/img/articles/azure-attack-vectors/escalation_success.jpg"/></p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<h2 id="impact">Impact</h2><p>Owner access at resource-group scope permits an attacker to read or modify data, alter services, assign access to other principals and delete resources within that boundary. In this lab, the core failure is not the runbook itself; it is the combination of a compromised execution path and excessive authority assigned to the Automation Account.</p><h2 id="control-priorities">Control priorities</h2><ul><li>Remove secrets and connection material from files reachable by the application.</li><li>Constrain managed identities and Automation Accounts to the actions and resources they require.</li><li>Monitor runbook creation, content replacement, publication and execution as a single behavioural sequence.</li><li>Review resource-group role assignments for indirect privilege-escalation paths.</li></ul></div>
+        <footer class="article-end">
+          <p>Need assurance for a similar system?</p>
+          <a href="mailto:sales@spearlinkcyber.com.au?subject=Security%20assessment%20enquiry">Discuss an assessment</a>
+        </footer>
+      </article>
+    </main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="/"><img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span></a>
+      <p>Independent security assurance.</p>
+      <div><a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/articles/">Research</a><a href="/about/">About</a></div>
+      <div><a href="mailto:sales@spearlinkcyber.com.au">sales@spearlinkcyber.com.au</a><span>© 2026 Spearlink Cyber</span></div>
+    </footer>
+  </body>
+</html>

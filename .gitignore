@@ -1,0 +1,12 @@
+_deploy/
+.preview/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+*.log
+*.swp
+*.swo
+.idea/
+.vscode/

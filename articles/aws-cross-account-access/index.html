@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cross-account AWS database access | Spearlink Cyber</title>
+    <meta name="description" content="A practical guide to VPC peering, IAM role assumption and Secrets Manager across AWS accounts.">
+    <link rel="canonical" href="https://spearlinkcyber.com.au/articles/aws-cross-account-access/">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Cross-account AWS database access">
+    <meta property="og:description" content="A practical guide to VPC peering, IAM role assumption and Secrets Manager across AWS accounts.">
+    <meta property="og:url" content="https://spearlinkcyber.com.au/articles/aws-cross-account-access/">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicons/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/favicons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css">
+    <script src="/assets/js/analytics.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header article-site-header">
+      <a class="brand" href="/" aria-label="Spearlink Cyber home">
+        <img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/articles/" aria-current="page">Research</a><a href="/about/">About</a>
+      </nav>
+      <a class="header-cta" href="mailto:sales@spearlinkcyber.com.au?subject=Assessment%20enquiry">Discuss an assessment</a>
+    </header>
+    <main>
+      <article class="research-article">
+        <header class="article-hero">
+          <a class="back-link" href="/articles/">Research</a>
+          <p class="article-category">Cloud architecture</p>
+          <h1>Cross-account AWS database access</h1>
+          <p class="article-description">A practical guide to VPC peering, IAM role assumption and Secrets Manager across AWS accounts.</p>
+          <p class="article-context">Authorised lab and technical research</p>
+        </header>
+        <div class="article-body">
+<p><img alt="Cross-Account_Access" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/cross_account_trust.png"/></p>
+<p class="article-intro">This guide documents a cross-account AWS pattern in which a Lambda function in one account retrieves a secret and connects to an RDS database in another. The design combines network reachability, explicit role trust and least-privilege access to Secrets Manager.</p>
+<h2 id="access-requirement">The access requirement</h2>
+<p>Basically, one account has a database in Amazon <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html" rel="noopener noreferrer">RDS</a>, and the other account needs to access it via a lambda for marketing information.<br/>
+It sounds like this should be straight forward, however cross-account RDS access in AWS can be tricky due to AWS’s built-in security between accounts. The need for cross account access often comes up when you have different AWS accounts for dev and prod or when you need to share database resources between different teams or third-party vendors.
+To enable interactions between RDS instances across AWS accounts, it’s necessary to configure specific trust relationships, permissions, and networking routes.
+This setup ensures that cross-account interactions are both controlled and in line with the <a href="https://en.wikipedia.org/wiki/Principle_of_least_privilege" rel="noopener noreferrer">principle of least privilege (PoLP)</a>.</p>
+<h2 id="account-setup">Account Setup</h2>
+<p>We start by creating two user accounts, <code>aws_dev_account</code> (under account *2974) and <code>aws_engineering_account</code> (under account *5884). The first account, <code>aws_dev_account</code>, has the following policies attached:</p>
+<ul>
+<li><strong>AmazonRDSFullAccess</strong>: Grants full access to Amazon RDS, necessary for managing RDS instances where our data resides.</li>
+<li><strong>AmazonVPCFullAccess</strong>: Essential for setting up VPC peering to allow connectivity between the two AWS accounts.</li>
+<li><strong>IAMFullAccess</strong>: Allows for the creation and management of IAM roles and policies, crucial for setting up cross-account access.</li>
+<li><strong>SecretsManagerReadWrite</strong>: Allows for the creation and management of database secrets in AWS Secrets Manager.</li>
+</ul>
+<p>The second account, <code>aws_engineering_account</code>, has the following policies attached:</p>
+<ul>
+<li><strong>CrossAccountRDSAccessRole_ougoing</strong>: This custom policy, grants scoped permissions to assume the cross-account role, enabling access to a resource in <code>aws_dev_account</code>.</li>
+<li><strong>AmazonVPCFullAccess</strong>: Essential for setting up VPC peering to allow connectivity between the two AWS accounts.</li>
+</ul>
+<h2 id="cross-account-role-creation">Cross Account Role Creation:</h2>
+<p>Creating a cross-account role is a crucial step to allow different account development and engineering accounts. This role will specifically enable the engineering team to access the RDS instance in the development account while adhering to AWS’s principle of least privilege (PoLP).</p>
+<p>Login to <code>aws_dev_account</code>, <code>navigate to IAM Dashboard</code> &gt; <code>Roles</code> &gt; <code>Create role</code>.
+Select <code>Another AWS account</code> under the <code>Select trusted entity</code> section and enter the account ID of <code>aws_engineering_account</code>.</p>
+<p><img alt="create_crossaccountrdsaccessrole" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/create_crossaccountrdsaccessrole.png"/></p>
+<p>Edit the trust policy to restrict access to the specified account only.</p>
+<p><img alt="select_trusted_entity" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/select_trusted_entity.png"/></p>
+<p>Create a custom policy in aws_engineering_account to allow assuming the CrossAccountRDSAccessRole, and attach it to the engineering user.</p>
+<pre><code>{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Principal": {
+                "AWS": "arn:aws:iam::xxxxxxx5884:user/aws_engineering_account"
+            },
+            "Action": "sts:AssumeRole",
+            "Condition": {}
+        }
+    ]
+}
+</code></pre>
+<p><img alt="edit_trust_policy" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/edit_trust_policy.png"/></p>
+<p>Now, log in as the admin in <code>aws_engineering_account</code>, create a custom policy to allow this account to assume the <code>CrossAccountRDSAccessRole</code> role, and attach it to the engineering user.</p>
+<pre><code>{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": "sts:AssumeRole",
+            "Resource": "arn:aws:iam::xxxxxx2974:role/CrossAccountRDSAccessRole"
+        }
+    ]
+}
+</code></pre>
+<p><img alt="specify_assumerole_perms" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/specify_assumerole_perms.png"/></p>
+<h2 id="vpc-peering">VPC Peering</h2>
+<h3 id="what-is-a-vpc">What is a VPC?</h3>
+<p>A <a href="https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html" rel="noopener noreferrer">VPC</a> (Virtual Private Cloud) is essentially an isolated section of AWS wherein your AWS infrastructure resides. 
+When you create a new AWS account, AWS automatically sets up a default VPC for you in each region. This default VPC is configured with certain settings to simplify things, such as internet routing, connectivity between other hosts on the VPC etc.
+It does not however communicate between VPCs in other regions and accounts out of the box, and this must be setup manually, the methodology behind how one sets this up is dependent on your use case and potentially org size, etc.
+These methods are below - while these all practically achieve the same thing, it is worth noting that regardless of which one is used, for the purpose of accessing resources in an authorized context, we must still setup up cross-account IAM roles.</p>
+<p><a href="https://docs.aws.amazon.com/vpc/latest/userguide/vpc-peering.html" rel="noopener noreferrer">VPC Peering</a>: Ideal for smaller-scale scenarios where direct, low-latency communication is needed between two VPCs within the same organization, like linking a development VPC with an engineering VPC.<br/>
+<a href="https://docs.aws.amazon.com/vpc/latest/userguide/extend-tgw.html" rel="noopener noreferrer">AWS Transit Gateway</a>: Best suited for large organizations with numerous VPCs and complex networking needs, where centralized management and simplified connectivity are crucial.<br/>
+<a href="https://docs.aws.amazon.com/vpc/latest/userguide/vpn-connections.html" rel="noopener noreferrer">VPN Connection</a>: Appropriate for scenarios requiring secure, encrypted connections between a VPC and remote networks, such as connecting a corporate office network to a VPC in AWS.<br/>
+<a href="https://aws.amazon.com/directconnect/" rel="noopener noreferrer">AWS Direct Connect</a>: Recommended for scenarios demanding high-throughput, consistent network performance, or when handling sensitive data, like connecting an on-premises data center to AWS infrastructure.</p>
+<h3 id="vpc-peering-setup">VPC Peering Setup</h3>
+<p>Initiate VPC peering by navigating to: <code>VPC Dashboard</code> &gt; <code>Peering Connections</code> &gt; <code>Create peering connection</code> in either account. Fill out the details and select the VPC that your RDS is hosted on. Once done, log into the other account, go to <code>VPC Dashboard</code> &gt; <code>Peering Connections</code> to accept the connection request. Update the route tables in both accounts to allow traffic flow: <code>VPC Dashboard</code> &gt; <code>Route Tables</code> &gt; select the route table associated with your requester VPC, and add a route to the peering connection.</p>
+<p><img alt="create_peering" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/create_peering.png"/></p>
+<p><img alt="vpc_peering_requested" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/vpc_peering_requested.png"/></p>
+<p><img alt="accept_peering_request" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/accept_peering_request.png"/></p>
+<h2 id="security-group-configuration">Security Group Configuration</h2>
+<p>Ensure a security group allows inbound traffic from the originating VPC CIDR block. Navigate to: <code>VPC Dashboard</code> &gt; <code>Security Groups</code> &gt; <code>Create Security Group</code>, and specify the inbound rules to allow traffic from the other VPC.</p>
+<h2 id="secrets-manager-setup">Secrets Manager Setup</h2>
+<p>In <code>aws_dev_account</code>, create a secret in AWS Secrets Manager to store the database credentials. During secret creation, at the <em>Resource permissions</em> step, specify that the <code>CrossAccountRDSAccessRole</code> can access the secret.</p>
+<p><img alt="setup_secrets_manager" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/setup_secrets_manager.png"/>
+<img alt="blog_secret_resource_permissions" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/blog_secret_resource_permissions.png"/></p>
+<pre><code>{
+  "Version" : "2012-10-17",
+  "Statement" : [ {
+    "Effect" : "Allow",
+    "Principal" : {
+      "AWS" : "arn:aws:iam::aws_dev_account:role/CrossAccountRDSAccessRole"
+    },
+    "Action" : "secretsmanager:GetSecretValue",
+    "Resource" : "arn:aws:secretsmanager:us-east-1:aws_dev_account:secret:db-credentials"
+  } ]
+}
+</code></pre>
+<p><img alt="specify_perms_secretmanager" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/specify_perms_secretmanager.png"/></p>
+<h2 id="role-assumption-and-data-retrieval">Role Assumption and Data Retrieval</h2>
+<p>In an <code>ec2</code> instance (under account *5884) as the <code>aws_engineering_account</code> user, assume the cross-account role using the following one-liner:</p>
+<pre><code>eval $(aws sts assume-role --role-arn arn:aws:iam::aws_dev_account:role/CrossAccountRDSAccessRole --role-session-name cross-role-assumption --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text | awk '{print "aws configure set aws_access_key_id "$1"; aws configure set aws_secret_access_key "$2"; aws configure set aws_session_token "$3";"}')
+</code></pre>
+<p><img alt="assumerole_evidence" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/assumerole_evidence.png"/></p>
+<p>Create and run Python scripts to fetch data from the RDS instance (we are emulating a <a href="https://aws.amazon.com/lambda/" rel="noopener noreferrer">lambda</a> by doing this). Below is a script to retrieve vegetables data:</p>
+<pre><code>import mysql.connector
+import boto3
+import json
+import logging
+from decimal import Decimal
+
+# Set up logging to stdout for script, disable logging for boto
+logging.basicConfig(level=logging.ERROR, handlers=[logging.StreamHandler()])
+logging.getLogger('boto3').setLevel(logging.ERROR)
+logging.getLogger('botocore').setLevel(logging.ERROR)
+
+# Custom serialization function to handle Decimal values
+def default(obj):
+    if isinstance(obj, Decimal):
+        return float(obj)
+    raise TypeError("Object of type '%s' is not JSON serializable" % type(obj).__name__)
+
+def main():
+    try:
+        # Get credentials from Secrets Manager
+        secrets_client = boto3.client('secretsmanager', region_name='us-east-1')
+        secret_value_response = secrets_client.get_secret_value(
+            SecretId='arn:aws:secretsmanager:us-east-1:xxxxxx2974:secret:blog/read-veggies'
+        )
+        db_credentials = json.loads(secret_value_response['SecretString'])
+
+        # Database credentials
+        db_username = db_credentials['username']
+        db_password = db_credentials['password']
+
+        # Connect to the database
+        conn = mysql.connector.connect(
+            host='fruit-n-veg-db.xxxxxxx.us-east-1.rds.amazonaws.com',
+            user=db_username,
+            password=db_password,
+            database='fruits_veggies'
+        )
+
+        # Execute SQL query
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM vegetables;")
+        result = cursor.fetchall()
+
+        # Print the response in JSON format
+        result_json = [dict(zip(cursor.column_names, row)) for row in result]
+        print(json.dumps(result_json, indent=2, default=default))
+
+    except Exception as e:
+        print(f'Error: {e}')
+
+    finally:
+        # Close the database connection
+        conn.close()
+
+if __name__ == "__main__":
+    main()
+</code></pre>
+<p><img alt="lambda success evidence" decoding="async" loading="lazy" src="/assets/img/articles/aws-cross-account/lambda_success_evidence.png"/></p>
+<p>As we can see above, we have successfully emulated lambda execution by running this data-retrieval script from a VPC in a separate account from where the database resides. The VPC peering allows our traffic to flow between these segregated VPC’s. and our cross-account IAM role allows us to authorise to the secrets manager for the purpose of authenticating to the db.</p>
+<h2 id="design-summary">Design summary</h2><p>VPC peering provides the route between the accounts; security groups constrain the traffic; IAM establishes who may assume the cross-account role; and Secrets Manager supplies database credentials without embedding them in the function. All four controls are required for the path to work safely.</p>
+
+
+</div>
+        <footer class="article-end">
+          <p>Need assurance for a similar system?</p>
+          <a href="mailto:sales@spearlinkcyber.com.au?subject=Security%20assessment%20enquiry">Discuss an assessment</a>
+        </footer>
+      </article>
+    </main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="/"><img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span></a>
+      <p>Independent security assurance.</p>
+      <div><a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/articles/">Research</a><a href="/about/">About</a></div>
+      <div><a href="mailto:sales@spearlinkcyber.com.au">sales@spearlinkcyber.com.au</a><span>© 2026 Spearlink Cyber</span></div>
+    </footer>
+  </body>
+</html>

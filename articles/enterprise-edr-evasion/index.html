@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Testing EDR controls with custom shellcode runners | Spearlink Cyber</title>
+    <meta name="description" content="A lab study of DLL unhooking, AMSI bypass and payload transformation against an enterprise EDR trial.">
+    <link rel="canonical" href="https://spearlinkcyber.com.au/articles/enterprise-edr-evasion/">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Testing EDR controls with custom shellcode runners">
+    <meta property="og:description" content="A lab study of DLL unhooking, AMSI bypass and payload transformation against an enterprise EDR trial.">
+    <meta property="og:url" content="https://spearlinkcyber.com.au/articles/enterprise-edr-evasion/">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicons/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/favicons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css">
+    <script src="/assets/js/analytics.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header article-site-header">
+      <a class="brand" href="/" aria-label="Spearlink Cyber home">
+        <img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/articles/" aria-current="page">Research</a><a href="/about/">About</a>
+      </nav>
+      <a class="header-cta" href="mailto:sales@spearlinkcyber.com.au?subject=Assessment%20enquiry">Discuss an assessment</a>
+    </header>
+    <main>
+      <article class="research-article">
+        <header class="article-hero">
+          <a class="back-link" href="/articles/">Research</a>
+          <p class="article-category">Endpoint security</p>
+          <h1>Testing EDR controls with custom shellcode runners</h1>
+          <p class="article-description">A lab study of DLL unhooking, AMSI bypass and payload transformation against an enterprise EDR trial.</p>
+          <p class="article-context">Authorised lab and technical research</p>
+        </header>
+        <div class="article-body">
+
+<ul>
+<li><em>The tool I built for this project is available <a href="https://github.com/kymb0/Stealth_shellcode_runners" rel="noopener noreferrer">here</a></em></li>
+<li><em>My malware study notes are available <a href="https://github.com/kymb0/Malware_learns" rel="noopener noreferrer">here</a></em></li>
+</ul>
+<h2 id="test-context">Test context</h2><p class="article-intro">This authorised lab study tested a custom shellcode runner against a mature endpoint detection and response product. The vendor is intentionally unnamed. The objective was to understand which execution characteristics were detected and how the runner changed in response.</p>
+<p><img alt="EDR" decoding="async" loading="lazy" src="/assets/img/articles/edr-evasion/edr_settings.png"/></p>
+
+
+
+<p>After employing all the techniques I had previously learned as well as a technique to patch amsiScanBuffer in memory it was clear I had much more research to do.</p>
+<p>Now, when it comes to Windows OS privileges there are two main modes: <a href="https://www.digitalocean.com/community/tutorials/what-is-a-kernel" rel="noopener noreferrer">Kernel</a>-Mode (where device drivers and the kernel run) and User-mode (where installed applications run).</p>
+<p>Endpoint products can observe the user-mode calls made immediately before execution crosses into kernel mode. One common implementation hooks functions in <code>ntdll.dll</code>, giving the product a point at which to inspect or redirect relevant calls.</p>
+<p>The hook can be confirmed by disassembling a function in <code>ntdll.dll</code> and inspecting the jump into the vendor DLL. The comparison below shows the hooked and clean states used in this lab.</p>
+<p><img alt="hookON/hookOFF" decoding="async" loading="lazy" src="/assets/img/articles/edr-evasion/hooked_vs_unhooked.png"/></p>
+<p>We can get around this using a technique called “manual mapping”, this technique and more complex variants of it are covered well <a href="https://s3cur3th1ssh1t.github.io/A-tale-of-EDR-bypass-methods/" rel="noopener noreferrer">here</a>.</p>
+<p>At a high level, what we are doing is manually loading the source <code>ntdll.dll</code> file from the native Windows directory into memory, getting a handle to the currently loaded <code>ntdll</code> (hooked) and rewriting it with the clean copy (unhooked, as it has been loaded directly from disk). A deep dive into this process has been covered in <a href="https://makosecblog.com/malware-dev/dll-unhooking-csharp/" rel="noopener noreferrer">MAKOSEC’s blog</a></p>
+<p>The implementation used <a href="https://pinvoke.net/default.aspx/Structures.IMAGE_DOS_HEADER">P/Invoke</a> definitions to compare a baseline program with a version that remapped <code>ntdll.dll</code>. In the remapped process, the tested function no longer jumped to the injected vendor DLL.</p>
+<p>The runner combined DLL unhooking, an AMSI bypass and shellcode execution in a generated XML project compiled with <code>MSBuild.exe</code>. Payload bytes and required function names were transformed before use.</p>
+<p><img alt="generate_xml" decoding="async" loading="lazy" src="/assets/img/articles/edr-evasion/generate_script.png"/></p>
+<p>The first build was detected during <code>MSBuild</code> compilation when a temporary DLL was written to disk and classified as a <a href="https://www.fortinet.com/blog/threat-research/the-weaponization-of-puas">potentially unwanted application</a>. The next iteration reduced static imports by resolving functions at runtime through delegates.</p>
+<p>The first generated payload produced a basic reverse HTTPS shell, which provided a useful baseline for the next test.</p>
+<p><img alt="run_shellcode" decoding="async" loading="lazy" src="/assets/img/articles/edr-evasion/run_shellcode.png"/></p>
+<p><img alt="basic_shell" decoding="async" loading="lazy" src="/assets/img/articles/edr-evasion/basic_shell_caught.png"/></p>
+<p>It was, however only a basic reverse HTTPS shell, and the real test would be calling back to my Cobalt Strike instance.</p>
+
+
+<p>The Cobalt Strike payload was also detected. This result differed from the earlier static finding: the product's machine-learning layer recognised the default payload and command-and-control profile.</p>
+<p>I made use of a <a href="https://github.com/threatexpress/random_c2_profile" rel="noopener noreferrer">tool</a> that creates a randomised Cobalt Strike profile and started my Cobalt Strike server again.</p>
+<p><img alt="Cobalt_strke_random_profile" decoding="async" loading="lazy" src="/assets/img/articles/edr-evasion/cobalt_strike.png"/></p>
+<p>I generated a raw payload in Cobalt Strike and once again fed it to my Python script. (It is worth noting that a raw payload generated with the “Windows Executable” package options STILL gets caught)</p>
+<p><img alt="generate_shellcode" decoding="async" loading="lazy" src="/assets/img/articles/edr-evasion/generate_shellcode.png"/></p>
+<p><img alt="Beacon" decoding="async" loading="lazy" src="/assets/img/articles/edr-evasion/beacon.png"/></p>
+
+
+
+
+
+<h2 id="findings-and-limitations">Findings and limitations</h2><p>The tests showed that bypassing one control did not bypass the product. Static indicators, temporary files, imported functions, payload signatures and network behaviour each affected the result. A non-default command-and-control profile changed the final outcome in this lab, but it is not evidence of a durable or portable bypass. Detection performance varies by product version, policy, telemetry and payload.</p><aside class="article-note"><strong>Authorised testing only.</strong> This research was performed in a controlled lab. Evasion research should be bounded by written authority, defined targets and an agreed cleanup plan.</aside></div>
+        <footer class="article-end">
+          <p>Need assurance for a similar system?</p>
+          <a href="mailto:sales@spearlinkcyber.com.au?subject=Security%20assessment%20enquiry">Discuss an assessment</a>
+        </footer>
+      </article>
+    </main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="/"><img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span></a>
+      <p>Independent security assurance.</p>
+      <div><a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/articles/">Research</a><a href="/about/">About</a></div>
+      <div><a href="mailto:sales@spearlinkcyber.com.au">sales@spearlinkcyber.com.au</a><span>© 2026 Spearlink Cyber</span></div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AWS privilege escalation through SSRF and IAM | Spearlink Cyber</title>
+    <meta name="description" content="A lab walkthrough tracing SSRF, exposed credentials, S3 access and IAM privilege escalation in AWSGoat.">
+    <link rel="canonical" href="https://spearlinkcyber.com.au/articles/aws-attack-vectors/">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="AWS privilege escalation through SSRF and IAM">
+    <meta property="og:description" content="A lab walkthrough tracing SSRF, exposed credentials, S3 access and IAM privilege escalation in AWSGoat.">
+    <meta property="og:url" content="https://spearlinkcyber.com.au/articles/aws-attack-vectors/">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicons/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/favicons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css">
+    <script src="/assets/js/analytics.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header article-site-header">
+      <a class="brand" href="/" aria-label="Spearlink Cyber home">
+        <img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/articles/" aria-current="page">Research</a><a href="/about/">About</a>
+      </nav>
+      <a class="header-cta" href="mailto:sales@spearlinkcyber.com.au?subject=Assessment%20enquiry">Discuss an assessment</a>
+    </header>
+    <main>
+      <article class="research-article">
+        <header class="article-hero">
+          <a class="back-link" href="/articles/">Research</a>
+          <p class="article-category">Cloud security</p>
+          <h1>AWS privilege escalation through SSRF and IAM</h1>
+          <p class="article-description">A lab walkthrough tracing SSRF, exposed credentials, S3 access and IAM privilege escalation in AWSGoat.</p>
+          <p class="article-context">Authorised lab and technical research</p>
+        </header>
+        <div class="article-body">
+
+<p class="article-intro">This authorised lab walkthrough uses <a href="https://github.com/ine-labs/AWSGoat">AWSGoat</a>, an intentionally vulnerable AWS environment, to trace an attack path from server-side request forgery to IAM privilege escalation. The focus is how weak controls compound across Lambda, S3, EC2 and IAM.</p>
+
+<h2 id="discovering-the-application">Discovering the Application</h2>
+<p>Once we successfully deploy our environment via terraform, we will have access to the application URL, and navigating here shows a blog website.</p>
+<p><img alt="blog_landing_page" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/Blog_landing_page.jpg"/></p>
+<p>We do not have any credentials at this stage, there is however, a sign up feature that allows us to create our own account to gain access to a dashboard where we can create new blog posts.</p>
+<p><img alt="register" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/Sign_up.jpg"/><br/>
+<img alt="new_post" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/newpost.jpg"/></p>
+<p>The first thing that jumps out at us is the file upload feature, and to be more precise, the fact that we can upload via a url. This indicates that either the server will be embedding a link to the image on the blog, or retrieving the data at the specified URL and storing it somewhere. Hopefully it is the later, as this will present a clear vector for SSRF.</p>
+<p><img alt="file_upload_feature" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/fileupload.jpg"/></p>
+<p>So to test this, we feed it a page containing an image, and view the response in burp to better understand the application logic:</p>
+<p><img alt="retrieved_data_stored_on_s3" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/upload_url_feature.jpg"/></p>
+<p>We visit the returned s3 link to confirm it contains the original linked image and lo and behold, the best case scenario is true, and we are able to make requests in some capacity within the context of the server (aka Server Side Request Forgery, an often overlooked vulnerability)</p>
+<p><img alt="CATE" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/kitten_image.jpg"/></p>
+<h2 id="getting-a-foothold">Getting a Foothold</h2>
+<p>The most obvious step from here is to attempt a metadata v1 attack, where we trick the underlying EC2 instance to hit the AWS metadata endpoint to retrieve privileged information.</p>
+<p><img alt="ssrf_v1_attempt" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/ssrf_v1_attempt.jpg"/></p>
+<p>This however does not work and returns a server error immediately. Further testing revealed that the application required a <code>200</code> response to be successful. This indicates either that metadata v2 was in use which requires more sophisticated techniques, or, that the webapp may be running on lambda.</p>
+<p>After trying a few different approaches, I discovered an LFI (local file inclusion) escalation which allowed for the retrieval of files within the ephemeral environment.<br/>
+As a common way to feed credentials to lambda functions is via environment variables, we attempt to continue our chain of attacks by retrieving a copy of <code>/proc/self/environ</code> (although the environment that runs the Lambda functions is ephemeral, the credentials remain valid for a period of time)</p>
+<p><img alt="ssrf_4_real" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/SSRF.JPG"/></p>
+<p>We download the stored file on the S3 bucket and <code>cat</code> the contents, revealing the AWS secrets of the role running the application:</p>
+<p><img alt="ssrf_loot" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/SSRF_LOOT.JPG"/></p>
+<p>We store these secrets in our environment variables for our terminal session and successfully make a call to AWS:</p>
+<p><img alt="stolen_key_auth_success" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/stolen_key_auth_success.jpg"/></p>
+<p>The recovered role could authenticate to AWS, but it could not list IAM policies. Manual checks and Pacu enumeration confirmed that direct IAM discovery was a dead end, so the assessment moved to the permissions available in S3.</p>
+<p>
+<img alt="list_policy_fail" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/list_policy_fail.jpg"/><br/>
+<img alt="pacu_IAM_enum_fail" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/pacu_iam_enum_fail.jpg"/></p>
+<h2 id="exploring-s3">Exploring S3</h2>
+<p>We know that our file is being stored on the production S3 bucket, so we run <code>aws s3api list-buckets</code> to see what other buckets there are and how much access we have. After revealing a potentially interesting bucket, we attempt to list the objects and find some rather interesting files. It appears that this bucket has been used to store sensitive information pertaining to users accessing the AWS environment via SSH.</p>
+<p><img alt="s3_list-buckets" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/s3_enum_dev_bucket.jpg"/><br/>
+<img alt="s3_list_objects" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/s3_list_objects_loot.jpg"/></p>
+<p>Although we were unable to enumerate our own level of permissions, we can determine we have a high level of access to the <code>S3</code> service as not only can we list these objects, but we can access and download them as well.</p>
+<p><img alt="s3_download_objects" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/s3_download_loot.jpg"/>
+<img alt="s3_stolen_config" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/ssh_config.jpg"/></p>
+<p>The stolen information in the exposed bucket allow us to SSH straight into an EC2 instance which did not have proper <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/authorizing-access-to-an-instance.html" rel="noopener noreferrer">rules for inbound traffic</a> setup.</p>
+<p><img alt="ssh_successful" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/ssh_successful.jpg"/></p>
+<h2 id="reviewing-iam">Reviewing IAM</h2>
+<p>A quick explanation of why we run <code>aws sts get-caller-identity</code> followed by <code>aws iam list-attached-role-policies --role-name AWS_GOAT_ROLE</code> after connecting via <code>ssh</code> is as follows: First, <code>sts get-caller-identity</code>, allows us to discover which credentials are being used to call <code>aws</code> operations, we can determine the specifics of what we are dealing with by matching the output against the <code>IAM</code> <code>ARN</code> syntaxes from the <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_identifiers.html" rel="noopener noreferrer">AWS reference page</a></p>
+<p>SO after looking at this, we know that the <em>assumed role</em> syntax is as below, and that the rolename must be <code>AWS_GOAT_ROLE</code>, as the <em>role-session-name</em> is simply used <a href="https://docs.aws.amazon.com/cli/latest/reference/sts/assume-role.html#:~:text=Use%20the%20role%20session%20name,account%20that%20owns%20the%20role." rel="noopener noreferrer">uniquely identify</a> a session when the role is assumed.</p>
+<p><img alt="ssh_succesful" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/understanding_output_of_getcalleridentity.jpg"/></p>
+<p>Running <code>aws iam list-attached-role-policies --role-name AWS_GOAT_ROLE</code> will return the names and ARNs of the managed policies attached to the IAM role, which in this case as we have determined, is <code>AWS_GOAT_ROLE</code>. Think of this as kind of like enumerating which Active Directory groups a user is a member of.</p>
+<p>We retrieve the policy document for the <code>dev-ec2-lambda-policies</code> policy which will show us the actions the policy allows us to perform and which resources we can perform them against. Note we specified the version in our command, this can be retrieved with <code>aws iam get-policy --policy-arn</code></p>
+<p><img alt="dev-ec2-lambda-policies" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/dev-ec2-lambda-policies.jpg"/></p>
+<p>So reviewing the above output we can see that this policy has access to attach policies to other roles, this is granted by the <code>iam:AttachRolePolcy</code> action.<br/>
+The resource it can perform this action against is restricted to <code>blog_app_lambda_data</code> which just so happens to be the other role we have access to via the previously explored SSRF attack. This policy also has the <code>iam:CreatePolicy</code> action set, which presents a very interesting escalation vector - allow me to explain below:<br/>
+If we are looking at a policy right now to determine what this role can and cannot do, and through doing so we have discovered that the policy itself allows for the creation of NEW polices, and that we can attach those policies to the <code>blog_app_lambda_data</code> role which we have access to, this means that we can grant a policy allowing for ALL actions against ALL resources, so basically Administrator access without actually attaching the AWS managed <code>AdministratorAccess</code> policy, which, in a real setting would likely raise alarm bells if we were to add ourselves to it.</p>
+<h2 id="abusing-lambda-to-escalate-privileges">Abusing Lambda to escalate privileges</h2>
+<h3 id="lambda-escalation-path">Lambda and the escalation path</h3>
+<p>I decided to go down the route of abusing these actions via Lambda, as I thought <a href="https://docs.aws.amazon.com/cli/latest/reference/cloudtrail/index.html" rel="noopener noreferrer">Cloudtrail</a> may be less likely to be configured to feed Lambda logs into <a href="https://docs.aws.amazon.com/guardduty/latest/ug/guardduty_data-sources.html" rel="noopener noreferrer">GuardDuty</a> in a “real” environment (I could be way off here), nevertheless the following is a valuable exercise in understanding IAM and Lambda.<br/>
+Let’s take another look at the <code>blog_app_lambda_data</code> role now that we have an account with sufficient <code>iam</code> actions to effectively enumerate.</p>
+<p><img alt="dev-ec2-lambda-policies" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/lambda-data-role-policies.jpg"/></p>
+<p>The <code>blog_app_lambda_data</code> role has full lambda access, meaning we can create functions. If we look back at <code>dev-ec2-lambda-policies</code> we see that <code>iam:PassRole</code> is present. The <code>iam:PassRole</code> allows for the creation of functions which will execute under the context of another role.<br/>
+With the above in mind, if the <code>blog_app_lambda_data</code> role had the same level of permissions that the <code>AWS_GOAT_ROLE</code> role did through the <code>dev-ec2-lambda-policies</code> policy, we could effectively create a lambda function that creates a new policy and attaches it to the <code>blog_app_lambda_data</code> role.<br/>
+We could then abuse the presence of <code>iam:PassRole</code> to execute a new lambda function with the <code>dev-ec2-lambda-policies</code> level of permissions.<br/>
+Luckily the <code>iam:AttachRolePolcy</code> action will allow us to simply attach the <code>dev-ec2-lambda-policies</code> policy to <code>blog_app_lambda_data</code>, we do this as below:</p>
+<p><img alt="blog_app_lambda_data_attachrole" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/blog_app_lambda_data_attachrole.jpg"/></p>
+<p>Now that we have the permissions of both policies attached to one role, let’s create a malicious lambda function as below:</p>
+<p><img alt="lambda_priv_esc_function" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/lambda_priv_esc_function.jpg"/></p>
+<p>We zip the <code>.py</code> file up and create a lambda function before invoking it. Running <code>aws iam list-attached-role-policies --role-name blog_app_lambda_data</code> after doing this shows that we have successfully managed to create a new policy and attach it, all from within a lambda function.</p>
+<aside class="article-note"><strong>Lab note.</strong> The exercise exported temporary credentials to a local terminal. In an authorised assessment, execution location, logging and cleanup should be agreed before testing begins.</aside>
+<p><img alt="lambda_priv_esc_success" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/lambda_priv_esc_success.jpg"/></p>
+<p>Don’t forget to remove the function afterwards:</p>
+<p><img alt="cleanup" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/cleanup.jpg"/></p>
+<p>We can double check the actions we can perform and the resources we can perform them against via our new policy, and as we can see, it is quite permissive (an asterisk denotes any action/resource)</p>
+<p><img alt="full_perms" decoding="async" loading="lazy" src="/assets/img/articles/aws-attack-vectors/full_perms.jpg"/></p>
+
+
+
+<h2>Key finding</h2><p>The chain succeeded because application-level SSRF exposed temporary credentials, S3 disclosed additional access material, and IAM permissions allowed a role to create and attach a highly permissive policy. Each control should be assessed as part of the complete path rather than in isolation.</p></div>
+        <footer class="article-end">
+          <p>Need assurance for a similar system?</p>
+          <a href="mailto:sales@spearlinkcyber.com.au?subject=Security%20assessment%20enquiry">Discuss an assessment</a>
+        </footer>
+      </article>
+    </main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="/"><img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span></a>
+      <p>Independent security assurance.</p>
+      <div><a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/articles/">Research</a><a href="/about/">About</a></div>
+      <div><a href="mailto:sales@spearlinkcyber.com.au">sales@spearlinkcyber.com.au</a><span>© 2026 Spearlink Cyber</span></div>
+    </footer>
+  </body>
+</html>

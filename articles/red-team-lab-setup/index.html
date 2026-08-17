@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Building a reproducible red team lab | Spearlink Cyber</title>
+    <meta name="description" content="A Windows and Active Directory lab for testing multi-step attack paths without relying on destructive techniques.">
+    <link rel="canonical" href="https://spearlinkcyber.com.au/articles/red-team-lab-setup/">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Building a reproducible red team lab">
+    <meta property="og:description" content="A Windows and Active Directory lab for testing multi-step attack paths without relying on destructive techniques.">
+    <meta property="og:url" content="https://spearlinkcyber.com.au/articles/red-team-lab-setup/">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicons/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/favicons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css">
+    <script src="/assets/js/analytics.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header article-site-header">
+      <a class="brand" href="/" aria-label="Spearlink Cyber home">
+        <img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/articles/" aria-current="page">Research</a><a href="/about/">About</a>
+      </nav>
+      <a class="header-cta" href="mailto:sales@spearlinkcyber.com.au?subject=Assessment%20enquiry">Discuss an assessment</a>
+    </header>
+    <main>
+      <article class="research-article">
+        <header class="article-hero">
+          <a class="back-link" href="/articles/">Research</a>
+          <p class="article-category">Adversary simulation</p>
+          <h1>Building a reproducible red team lab</h1>
+          <p class="article-description">A Windows and Active Directory lab for testing multi-step attack paths without relying on destructive techniques.</p>
+          <p class="article-context">Authorised lab and technical research</p>
+        </header>
+        <div class="article-body">
+
+
+
+
+
+
+
+
+
+
+<p class="article-intro">This lab provides a reproducible Windows and Active Directory environment for practising multi-step red team scenarios. It is intentionally vulnerable, uses fictional data and keeps the attack path non-destructive so the environment can be reset and repeated.</p><aside class="article-note"><strong>Lab use only.</strong> Hostnames, accounts and credentials in this guide are deliberately weak examples for an isolated training environment. Do not reuse them elsewhere.</aside><h2 id="lab-environment">Lab environment</h2>
+<p>Participants will interact with a simulated corporate intranet that includes both a production and a less-secure development version. This setup mirrors common real-world scenarios where development environments are often less protected or contain outdated configurations that reveal critical vulnerabilities.</p>
+<ul>
+<li><strong>Single-Host Focus</strong>: All attacks are designed to be carried out from a single host, emphasizing the potential for extensive damage even from a limited foothold.</li>
+<li><strong>Non-Destructive Tactics</strong>: The lab emphasizes using non-destructive methods to achieve impactful results, highlighting the importance of stealth and precision in professional penetration testing.</li>
+<li><strong>Real-World Relevance</strong>: The scenarios are crafted to reflect common security challenges in real corporate environments, focusing on the exploitation of existing privileges and access rather than seeking new vulnerabilities.</li>
+</ul>
+<h2 id="scenario-brief">Scenario brief</h2>
+<p>Umbrella Corporation have taken over the database infrastructure of a recently acquired pharmaceutical company. The data stored is considered to be highly sensitive, namely the “5G_enzyme_experimental” database. Umbrella have engaged an independent security team to test the resiliency of the MSSQL infrastructure against a threat actor who has internal network access.</p>
+<h2 id="demonstrated-skills">Demonstrated Skills</h2>
+<ul>
+<li><strong>Error Message Analysis</strong>: Analyze and leverage information from error messages to guide further exploration and exploitation.</li>
+<li><strong>Security Configuration Flaws</strong>: Identify and exploit common security flaws found in development environments that can lead to broader network compromise.</li>
+<li><strong>Sensitive Data Exposure</strong>: Assess the risks associated with the exposure of sensitive configuration data.</li>
+<li><strong>Effective Use of Legitimate Access</strong>: Understand how to use valid credentials to explore and extract data from networked systems, demonstrating the potential for significant impacts even without privilege escalation.</li>
+</ul>
+<hr/>
+<h2 id="instruction-index">Instruction Index</h2>
+<ol>
+<li><a href="#1-deploying-virtual-machines">Deploying Virtual Machines</a></li>
+<li><a href="#2-setting-up-the-domain-controller-dc01">Setting Up the Domain Controller (DC01)</a></li>
+<li><a href="#3-setting-up-client-and-additional-servers">Setting Up Client and Additional Servers</a></li>
+<li><a href="#4-setting-up-group-managed-service-accounts-gmsas">Setting Up Group Managed Service Accounts (gMSAs)</a></li>
+<li><a href="#5-create-the-gmsas-for-db01-and-db02">Create the gMSAs for DB01 and DB02</a></li>
+<li><a href="#6-installing-sql-server">Installing SQL Server</a></li>
+<li><a href="#7-creating-and-configuring-database-perms-and-accounts">Creating and configuring database perms and accounts</a></li>
+<li><a href="#8-create-web-app">Create Web App</a></li>
+</ol>
+<h3 id="1-deploying-virtual-machines">1. Deploying Virtual Machines</h3>
+<ol>
+<li><strong>Deploy VMs</strong>:
+    <ul>
+<li>Create VMs for <code>DC01</code>, <code>Client01</code>, <code>DB01</code>, <code>DB02</code>, and <code>WEB01</code></li>
+<li>Install Windows Server 2019 on <code>DC01</code>, <code>DB01</code>, <code>DB02</code>, and <code>WEB01</code>.</li>
+<li>Install Windows 10 on <code>Client01</code>.</li>
+</ul>
+</li>
+</ol>
+<h3 id="2-setting-up-the-domain-controller-dc01">2. Setting Up the Domain Controller (DC01)</h3>
+<ol>
+<li><strong>Rename and Configure DC01</strong>:
+    <ul>
+<li>Assign the IP address <code>192.168.66.1</code> to DC01</li>
+<li>Rename the server to <code>DC01</code>.</li>
+</ul>
+</li>
+<li><strong>Install and Promote Active Directory Domain Services</strong>:
+    <ul>
+<li>Install the AD, ADFS, and DNS role.</li>
+<li>Promote the server to a domain controller and create a new forest named <code>umbrellacorp.local</code>.</li>
+</ul>
+</li>
+</ol>
+<h3 id="3-setting-up-client-and-additional-servers">3. Setting Up Client and Additional Servers</h3>
+<ol>
+<li><strong>Rename and Configure Network Settings</strong>:
+    <ul>
+<li>Assign the IP addresses statically as follows, make sure the DC ip is set as the preffered DNS:
+        <ul>
+<li><code>Client01</code>: <code>192.168.66.20</code></li>
+<li><code>DB01</code>: <code>192.168.66.10</code></li>
+<li><code>DB02</code>: <code>192.168.66.11</code></li>
+<li><code>WEB01</code>: <code>192.168.66.12</code></li>
+</ul>
+</li>
+</ul>
+<p>-<strong>Create DNS entries for Intranet Pages</strong></p>
+<ul>
+<li>On the domain controller, create an A record for <code>intranet.umbrellacorp.local</code> and <code>dev.env.intranet.umbrellacorp.local</code> and point them to <code>WEB01</code></li>
+</ul>
+<p>-<strong>Populate Active Directory with training users and groups</strong></p>
+<ul>
+<li>On the domain controller, run <a href="https://github.com/kymb0/bucket/blob/main/create_groups_users.ps1" rel="noopener noreferrer">this</a> script that will create security groups and suers which the script will then add the users into</li>
+</ul>
+</li>
+<li><strong>Join the Domain</strong>:
+    <ul>
+<li>On each server (<code>Client01</code>, <code>DB01</code>, <code>DB02</code>, <code>WEB01</code>), go to <strong>System Properties</strong> and change the settings to join the <code>umbrellacorp.local</code> domain.</li>
+<li>Restart each VM after joining the domain.</li>
+</ul>
+</li>
+</ol>
+<h3 id="4-setting-up-group-managed-service-accounts-gmsas">4. Setting Up Group Managed Service Accounts (gMSAs)</h3>
+<ol>
+<li><strong>Prepare the Domain for gMSA</strong>:
+    <ul>
+<li>On DC01, open an elevated PowerShell prompt and create the KDS root key:
+        <pre><code>Add-KdsRootKey -EffectiveTime (Get-Date).AddHours(-10)
+</code></pre>
+</li>
+</ul>
+</li>
+</ol>
+<h3 id="5-create-the-gmsas-for-db01-and-db02">5. Create the gMSAs for DB01 and DB02</h3>
+<ul>
+<li><strong>Prepare the Key Distribution Services Root Key</strong>:
+    <ul>
+<li>Run on DC01 (Domain Controller):
+        <pre><code>Add-KdsRootKey -EffectiveTime (Get-Date).AddHours(-10)
+</code></pre>
+</li>
+</ul>
+</li>
+<li><strong>Create Group Managed Service Accounts</strong>:
+    <ul>
+<li>Run on DC01 (Domain Controller):
+        <pre><code>New-ADServiceAccount -Name "gmsa_db01" -DNSHostName "DB01.umbrellacorp.local" -PrincipalsAllowedToRetrieveManagedPassword "DB01$"
+New-ADServiceAccount -Name "gmsa_db02" -DNSHostName "DB02.umbrellacorp.local" -PrincipalsAllowedToRetrieveManagedPassword "DB02$"
+</code></pre>
+</li>
+</ul>
+</li>
+<li><strong>Install gMSAs on Servers</strong>:
+    <ul>
+<li>Run on DB01:
+        <pre><code>Install-WindowsFeature RSAT-AD-PowerShell
+Import-Module ActiveDirectory
+Install-ADServiceAccount gmsa_db01
+</code></pre>
+</li>
+<li>Run on DB02
+        <pre><code>Install-WindowsFeature RSAT-AD-PowerShell
+Import-Module ActiveDirectory
+Install-ADServiceAccount gmsa_db02
+</code></pre>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="6-installing-sql-server">6. Installing SQL Server</h3>
+<ol>
+<li><strong>Download and Install SQL Server</strong>:
+    <ul>
+<li>Download SQL Server 2019 Express and install it on both <code>DB01</code> and <code>DB02</code>.</li>
+<li>Configure the Database Engine features during installation.</li>
+</ul>
+</li>
+<li><strong>Allow SQL Server access from DB01 and Block direct SQL Server access from Client01</strong>
+<ul>
+<li>Run on DB02
+        <pre><code>New-NetFirewallRule -DisplayName "Block SQL from Client01" -Direction Inbound -Protocol TCP -LocalPort 1433,1434 -Action Block -RemoteAddress 192.168.66.20
+New-NetFirewallRule -DisplayName "Allow SQL from DB01" -Direction Inbound -Protocol TCP -LocalPort 1433,1434 -Action Allow -RemoteAddress 192.168.66.10
+</code></pre>
+</li>
+</ul>
+</li>
+<li><strong>Set gMSA as Service Account</strong>:
+    <ul>
+<li>Configure SQL Server to run under the gMSA on both <code>DB01</code> and <code>DB02</code>.</li>
+<li>
+<p>Follow these steps on <code>DB01</code> and <code>DB02</code>:</p>
+<ol>
+<li>Open <strong>SQL Server Configuration Manager</strong>.</li>
+<li>Navigate to <strong>SQL Server Services</strong>.</li>
+<li>Right-click on the <strong>SQL Server service</strong> (e.g., SQL Server (SQLEXPRESS)).</li>
+<li>Select <strong>Properties</strong> -&gt; <strong>Log On</strong> tab.</li>
+<li>Select “This account”, click <strong>Browse</strong>, and enter the gMSA account:
+            <ul>
+<li><code>umbrellacorp\gmsa_db01$</code> for <code>DB01</code></li>
+<li><code>umbrellacorp\gmsa_db02$</code> for <code>DB02</code></li>
+</ul>
+</li>
+<li>Navigate to <strong>SQL Server Network Configuration</strong>.</li>
+<li>Under <strong>Protocols</strong>, enable <strong>TCP/IP</strong>.</li>
+<li>In the <strong>TCP/IP</strong> properties, go to the <strong>IP Addresses</strong> tab, scroll to the bottom, and set the port to <code>1433</code>.</li>
+<li>Restart the <strong>SQL Server service</strong>.</li>
+<li>Select <strong>Properties</strong> -&gt; <strong>Security</strong> and change to <code>SQL Server and Windows Authentication mode</code>.</li>
+</ol>
+</li>
+</ul>
+</li>
+</ol>
+<h3 id="7-creating-and-configuring-database-perms-and-accounts">7. Creating and configuring database perms and accounts</h3>
+<ul>
+<li>Use the .sql scripts in below repo to create and populate the database, follow the commands in <code>sql account setup and db link</code> to create the users and assign permissions - if you change the password this will have to be reflected in <code>appsettings.json</code> when we unzip our websites.</li>
+<li><a href="https://github.com/kymb0/bucket/blob/main/public_research_setup.sql" rel="noopener noreferrer">public db setup</a></li>
+<li><a href="https://github.com/kymb0/bucket/blob/main/secret_research_setup.sql" rel="noopener noreferrer">secret db setup</a></li>
+<li><a href="https://github.com/kymb0/bucket/blob/main/sql_accounts_setup.md" rel="noopener noreferrer">sql account setup and db link</a></li>
+</ul>
+<h3 id="8-create-web-app">8. Create Web App</h3>
+<ul>
+<li>Install <a href="https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-aspnetcore-8.0.6-windows-hosting-bundle-installer" rel="noopener noreferrer">M.NET Core Hosting Bundle</a></li>
+<li>Download the <a href="https://github.com/kymb0/bucket/blob/main/UmbrellaIntranet.zip" rel="noopener noreferrer">prod version</a> and the <a href="https://github.com/kymb0/bucket/blob/main/DevIntranet.zip" rel="noopener noreferrer">dev version</a> of the intranet and unzip to <code>C:\inetpub</code></li>
+<li>IIS Manager -&gt; Add an Appication Pool for Intranet and Dev Intranet, slecting the corresponding unzipped folder parenting <code>wwwroot</code>, set the host field to reflect the DNS entries we setup for <code>intranet.umbrellacorp.local</code> and <code>dev.env.intranet.umbrellacorp.local</code>.</li>
+</ul>
+<p>Once you unzip and host these, you should be able to navigate to <code>http://intranet.umbrellacorp.local</code>!</p>
+<p><img alt="Intranet" decoding="async" loading="lazy" src="/assets/img/articles/red-team-lab/Umbrella_intranet.png"/></p>
+<h2 id="completed-lab-state">Completed lab state</h2>
+<p>Ta Da! Now you have your very own vulnerable, repeatable, expandable lab!</p>
+<h2 id="security-patch-recommendations">Security Patch Recommendations</h2>
+<p>If you want to go a step further and patch this lab, here are some initial suggestions:</p>
+<ul>
+<li>
+<p><strong>Restrict gMSA Usage</strong>: Make <code>WEB01</code> a principal allowed to retrieve the gMSA password for <code>gmsa_db01</code> and <code>gmsa_db02</code>.</p>
+</li>
+<li>
+<p><strong>Install Service Accounts</strong>: Install the gMSA on <code>WEB01</code>.</p>
+</li>
+<li>
+<p><strong>Revise Application Connectivity</strong>: Use integrated security instead of storing credentials in <code>appsettings.json</code>. This approach leverages the security features of Windows Authentication, reducing the risk associated with exposed credentials.</p>
+</li>
+<li>
+<p><strong>Restrict <code>public_db_reader</code> Access</strong>: Reassess the <code>public_db_reader</code> account’s access across multiple databases, especially sensitive ones. Restrict this account to have access only to it’s namesake.</p>
+</li>
+<li>
+<p><strong>Reevaluate Linked Servers Configuration</strong>: Assess the necessity and security implications of having linked servers between databases with different sensitivity levels. There should be no good reason for a server hosting a db considered secret to be linked with a server hosting public information.</p>
+</li>
+<li>
+<p><strong>Close Web Vulnerabilities on Intranet</strong>: Consider restricting access to the dev intranet, and remove the local file inclusion issue.</p>
+</li>
+</ul>
+<h3 id="gmsa-flow">How the gMSA flow works</h3>
+<p>With these changes, the gMSA authentication flow on <code>WEB01</code> is:</p>
+<ul>
+<li><code>WEB01$</code> requests a Ticket Granting Ticket (TGT) from the KDC.</li>
+<li>KDC provides the TGT to <code>WEB01$</code>.</li>
+<li>SSMS running on <code>WEB01$</code> makes a request to retrieve the gMSA password.</li>
+<li><code>WEB01$</code> uses the TGT to retrieve the gMSA password from the KDC.</li>
+<li><code>WEB01$</code> sends an authentication request to the SQL Server on <code>DB01</code> using the gMSA credentials.</li>
+<li>SQL Server on <code>DB01</code> responds to the authentication request, completing the connection process.</li>
+</ul>
+<h2 id="attack-path">Attack path</h2>
+<div class="attack-path"><h3>Initial reconnaissance</h3><p>Navigate to the main intranet site. An error reveals a local filesystem path and information about the server configuration.</p><h3>Development environment discovery</h3><p>The report-issues page exposes a development subdomain. Its weaker controls provide the next step in the scenario.</p><h3>Configuration exposure</h3><p>A local file inclusion issue in the development intranet exposes <code>C:\inetpub\DevIntranet\appsettings.json</code>, including a lab database connection string.</p><h3>Database access</h3><p>Use the lab-only credentials with <code>sqlcmd</code>, enumerate the public database and follow the linked-server relationship to the simulated sensitive database. No SQL injection or privilege escalation is required: the scenario demonstrates the impact of excessive legitimate access.</p><pre><code>sqlcmd -S db01 -U public_db_reader -P 'threewordphrase1!' -W
+
+SELECT name FROM sys.databases;
+GO
+
+SELECT * FROM public_research.information_schema.tables;
+GO
+
+SELECT * FROM sys.servers WHERE is_linked = 1;
+GO
+
+SELECT name FROM db02.master.sys.databases;
+GO</code></pre></div>
+</div>
+        <footer class="article-end">
+          <p>Need assurance for a similar system?</p>
+          <a href="mailto:sales@spearlinkcyber.com.au?subject=Security%20assessment%20enquiry">Discuss an assessment</a>
+        </footer>
+      </article>
+    </main>
+    <footer class="site-footer">
+      <a class="footer-brand" href="/"><img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span></a>
+      <p>Independent security assurance.</p>
+      <div><a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/articles/">Research</a><a href="/about/">About</a></div>
+      <div><a href="mailto:sales@spearlinkcyber.com.au">sales@spearlinkcyber.com.au</a><span>© 2026 Spearlink Cyber</span></div>
+    </footer>
+  </body>
+</html>
