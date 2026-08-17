@@ -184,8 +184,20 @@ def main() -> int:
                 break
 
     homepage = root / "index.html"
-    if homepage.is_file() and "id=\"main\"" not in homepage.read_text(encoding="utf-8"):
-        errors.append("index.html: #main target missing")
+    if homepage.is_file():
+        homepage_content = homepage.read_text(encoding="utf-8")
+        if "id=\"main\"" not in homepage_content:
+            errors.append("index.html: #main target missing")
+        for metadata in (
+            '<title>Spearlink Cyber | Penetration Testing and Security Assurance</title>',
+            '<meta property="og:title" content="Spearlink Cyber">',
+            '<meta property="og:description" content="Security work that stands up to scrutiny.">',
+            '<meta name="twitter:title" content="Spearlink Cyber">',
+            '<meta name="twitter:description" content="Security work that stands up to scrutiny.">',
+        ):
+            if metadata not in homepage_content:
+                errors.append("index.html: homepage positioning metadata missing")
+                break
 
     redirect_targets = {
         "services": "services",
