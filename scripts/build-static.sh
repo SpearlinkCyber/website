@@ -5,6 +5,16 @@ spearlink_script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 spearlink_site_root=$(CDPATH= cd -- "${spearlink_script_dir}/.." && pwd)
 spearlink_deploy_dir="${spearlink_site_root}/_deploy"
 spearlink_base_path="${SPEARLINK_BASE_PATH:-}"
+spearlink_asset_mode="${SPEARLINK_ASSET_MODE:-fingerprinted}"
+
+case "${spearlink_asset_mode}" in
+  fingerprinted|stable)
+    ;;
+  *)
+    echo "SPEARLINK_ASSET_MODE must be fingerprinted or stable." >&2
+    exit 1
+    ;;
+esac
 
 if [ "$(basename -- "${spearlink_deploy_dir}")" != "_deploy" ]; then
   echo "Refusing to replace an unexpected output directory." >&2
@@ -34,6 +44,13 @@ cp -R \
   "${spearlink_site_root}/robots.txt" \
   "${spearlink_site_root}/sitemap.xml" \
   "${spearlink_deploy_dir}/"
+
+if [ "${spearlink_asset_mode}" = "fingerprinted" ]; then
+  python3 "${spearlink_script_dir}/fingerprint_assets.py" \
+    "${spearlink_deploy_dir}"
+else
+  echo "Prepared artifact with stable asset names"
+fi
 
 python3 "${spearlink_script_dir}/apply_base_path.py" \
   "${spearlink_deploy_dir}" \

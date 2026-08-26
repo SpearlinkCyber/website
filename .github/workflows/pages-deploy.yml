@@ -6,6 +6,15 @@ on:
       - main
       - master
   workflow_dispatch:
+    inputs:
+      asset_mode:
+        description: "Asset publishing mode"
+        required: true
+        default: "fingerprinted"
+        type: choice
+        options:
+          - "fingerprinted"
+          - "stable"
 
 permissions:
   contents: read
@@ -19,6 +28,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SPEARLINK_ASSET_MODE: ${{ inputs.asset_mode || 'fingerprinted' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6

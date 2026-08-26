@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 from html.parser import HTMLParser
@@ -22,6 +23,17 @@ FORBIDDEN_DASH_FORMS = (
     "&" + "mdash;",
     "&#" + "8212;",
     "&#x" + "2014;",
+)
+HASH_LENGTH = 12
+FINGERPRINTED_ASSETS = (
+    "assets/css/site.css",
+    "assets/js/analytics.js",
+    "assets/js/site.js",
+    "assets/img/brand/spearlink-wordmark.png",
+    "assets/img/favicons/apple-touch-icon.png",
+    "assets/img/favicons/favicon-16x16.png",
+    "assets/img/favicons/favicon-32x32.png",
+    "assets/img/social/spearlink-share.png",
 )
 
 
@@ -67,6 +79,21 @@ def target_for(root: Path, page: Path, reference: str, base_path: str) -> tuple[
     return target.resolve(), unquote(parsed.fragment)
 
 
+def find_fingerprinted_asset(root: Path, relative_path: str) -> tuple[Path | None, str | None]:
+    original = Path(relative_path)
+    pattern = re.compile(
+        rf"^{re.escape(original.stem)}\.([0-9a-f]{{{HASH_LENGTH}}}){re.escape(original.suffix)}$"
+    )
+    matches: list[tuple[Path, str]] = []
+    for candidate in (root / original.parent).glob(f"{original.stem}.*{original.suffix}"):
+        match = pattern.fullmatch(candidate.name)
+        if match:
+            matches.append((candidate, match.group(1)))
+    if len(matches) != 1:
+        return None, None
+    return matches[0]
+
+
 def main() -> int:
     argument_parser = argparse.ArgumentParser(description="Validate the Spearlink static deployment artifact.")
     argument_parser.add_argument("root", nargs="?", default="_deploy")
@@ -75,8 +102,15 @@ def main() -> int:
         default=os.environ.get("SPEARLINK_BASE_PATH", ""),
         help="GitHub Pages base path, for example /website",
     )
+    argument_parser.add_argument(
+        "--asset-mode",
+        default=os.environ.get("SPEARLINK_ASSET_MODE", "fingerprinted"),
+        choices=("fingerprinted", "stable"),
+        help="Expected asset publishing mode.",
+    )
     arguments = argument_parser.parse_args()
     root = Path(arguments.root).resolve()
+    asset_mode = arguments.asset_mode
     errors: list[str] = []
 
     try:
@@ -106,12 +140,8 @@ def main() -> int:
         "robots.txt",
         "sitemap.xml",
         "google7c29251e92896b47.html",
-        "assets/css/site.css",
-        "assets/js/analytics.js",
-        "assets/js/site.js",
         "assets/img/brand/spearlink-cover.png",
         "assets/img/brand/spearlink-profile.png",
-        "assets/img/social/spearlink-share.png",
         "articles/index.html",
         "articles/llm-security-part-1/index.html",
         "articles/llm-security-part-2/index.html",
@@ -130,6 +160,29 @@ def main() -> int:
     for relative_path in required:
         if not (root / relative_path).is_file():
             errors.append(f"missing required file: {relative_path}")
+
+    published_assets: dict[str, str] = {}
+    for relative_path in FINGERPRINTED_ASSETS:
+        original = root / relative_path
+        if asset_mode == "stable":
+            if not original.is_file():
+                errors.append(f"missing stable asset: {relative_path}")
+            published_assets[relative_path] = relative_path
+            continue
+
+        if original.exists():
+            errors.append(f"unfingerprinted asset remains: {relative_path}")
+        candidate, name_hash = find_fingerprinted_asset(root, relative_path)
+        if candidate is None or name_hash is None:
+            errors.append(f"expected one fingerprinted asset for: {relative_path}")
+            continue
+
+        content_hash = hashlib.sha256(candidate.read_bytes()).hexdigest()[:HASH_LENGTH]
+        if content_hash != name_hash:
+            errors.append(
+                f"fingerprint does not match content: {candidate.relative_to(root)}"
+            )
+        published_assets[relative_path] = candidate.relative_to(root).as_posix()
 
     pages = sorted(root.rglob("*.html"))
     parsed_pages = {page.resolve(): parse_page(page) for page in pages}
@@ -151,7 +204,14 @@ def main() -> int:
                 if target_page and fragment not in target_page.ids:
                     errors.append(f"{relative_page}: missing fragment {reference}")
 
-    expected_analytics_path = f"{base_path}/assets/js/analytics.js"
+    expected_analytics_path = (
+        f"{base_path}/"
+        f"{published_assets.get('assets/js/analytics.js', 'assets/js/analytics.js')}"
+    )
+    expected_stylesheet_path = (
+        f"{base_path}/"
+        f"{published_assets.get('assets/css/site.css', 'assets/css/site.css')}"
+    )
     analytics_pages = [
         root / "index.html",
         root / "404.html",
@@ -159,20 +219,29 @@ def main() -> int:
         *sorted((root / "articles").rglob("index.html")),
     ]
     for page in analytics_pages:
-        if page.is_file() and expected_analytics_path not in page.read_text(encoding="utf-8"):
+        if not page.is_file():
+            continue
+        page_content = page.read_text(encoding="utf-8")
+        if expected_analytics_path not in page_content:
             errors.append(f"{page.relative_to(root)}: analytics loader missing")
+        if expected_stylesheet_path not in page_content:
+            errors.append(f"{page.relative_to(root)}: stylesheet missing")
 
     social_pages = [
         root / "index.html",
         root / "about/index.html",
         *sorted((root / "articles").rglob("index.html")),
     ]
+    social_asset = published_assets.get(
+        "assets/img/social/spearlink-share.png",
+        "assets/img/social/spearlink-share.png",
+    )
     expected_social_metadata = (
-        '<meta property="og:image" content="https://spearlinkcyber.com.au/assets/img/social/spearlink-share.png">',
+        f'<meta property="og:image" content="https://spearlinkcyber.com.au/{social_asset}">',
         '<meta property="og:image:width" content="1200">',
         '<meta property="og:image:height" content="627">',
         '<meta name="twitter:card" content="summary_large_image">',
-        '<meta name="twitter:image" content="https://spearlinkcyber.com.au/assets/img/social/spearlink-share.png">',
+        f'<meta name="twitter:image" content="https://spearlinkcyber.com.au/{social_asset}">',
     )
     for page in social_pages:
         if not page.is_file():
@@ -198,6 +267,12 @@ def main() -> int:
             if metadata not in homepage_content:
                 errors.append("index.html: homepage positioning metadata missing")
                 break
+        expected_site_script = (
+            f"{base_path}/"
+            f"{published_assets.get('assets/js/site.js', 'assets/js/site.js')}"
+        )
+        if expected_site_script not in homepage_content:
+            errors.append("index.html: site script missing")
 
     redirect_targets = {
         "services": "services",
@@ -215,6 +290,21 @@ def main() -> int:
     cname = root / "CNAME"
     if cname.is_file() and cname.read_text(encoding="utf-8").strip() != "spearlinkcyber.com.au":
         errors.append("CNAME does not contain the expected production domain")
+
+    if asset_mode == "fingerprinted":
+        public_text_files = [
+            path
+            for path in root.rglob("*")
+            if path.is_file()
+            and path.suffix.lower() in {".css", ".html", ".js", ".json", ".txt", ".xml"}
+        ]
+        public_text_content = "\n".join(
+            path.read_text(encoding="utf-8", errors="ignore")
+            for path in public_text_files
+        )
+        for relative_path in FINGERPRINTED_ASSETS:
+            if relative_path in public_text_content:
+                errors.append(f"unfingerprinted public reference remains: {relative_path}")
 
     for public_file in root.rglob("*"):
         if not public_file.is_file() or public_file.suffix.lower() not in {
@@ -260,7 +350,7 @@ def main() -> int:
     location = base_path or "/"
     print(
         f"Static deployment check passed: {len(pages)} HTML pages, "
-        f"base path {location}, {artifact_bytes} bytes"
+        f"base path {location}, asset mode {asset_mode}, {artifact_bytes} bytes"
     )
     return 0
 
