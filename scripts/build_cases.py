@@ -23,19 +23,46 @@ MARKDOWN = MarkdownIt("commonmark", {"html": False, "linkify": False})
 
 
 @dataclass(frozen=True)
+class Collection:
+    content_root: Path
+    route: str
+    title: str
+    description: str
+    published: bool
+
+
+AI_COLLECTION = Collection(
+    CONTENT_ROOT,
+    "/research/cases/",
+    "AI security findings",
+    "Examples of findings from AI security assessments, showing what we tested, what happened and why it mattered.",
+    True,
+)
+WEB_COLLECTION = Collection(
+    SITE_ROOT / "content" / "web-cases",
+    "/research/web-findings/",
+    "Web security findings",
+    "Examples of findings from web security assessments, showing what we tested, what happened and why it mattered.",
+    False,
+)
+COLLECTIONS = (AI_COLLECTION, WEB_COLLECTION)
+
+
+@dataclass(frozen=True)
 class Case:
     slug: str
     title: str
     shape: str
     body_html: str
+    collection: Collection = AI_COLLECTION
 
     @property
     def route(self) -> str:
-        return f"/research/cases/{self.slug}/"
+        return f"{self.collection.route}{self.slug}/"
 
 
-def load_cases() -> list[Case]:
-    catalog = json.loads((CONTENT_ROOT / "index.json").read_text(encoding="utf-8"))
+def load_cases(collection: Collection = AI_COLLECTION) -> list[Case]:
+    catalog = json.loads((collection.content_root / "index.json").read_text(encoding="utf-8"))
     if not isinstance(catalog, list) or not catalog:
         raise ValueError("case catalog must contain at least one case")
 
@@ -63,7 +90,7 @@ def load_cases() -> list[Case]:
         if not isinstance(shape, str) or not shape.strip():
             raise ValueError(f"missing system shape for {slug}")
 
-        source = CONTENT_ROOT / source_name
+        source = collection.content_root / source_name
         raw = source.read_text(encoding="utf-8")
         lines = raw.splitlines()
         if not lines or not lines[0].startswith("# "):
@@ -78,7 +105,7 @@ def load_cases() -> list[Case]:
             raise ValueError(f"{source_name}: em dash is not used on this site")
 
         body_html = MARKDOWN.render("\n".join(lines[1:]).strip() + "\n")
-        cases.append(Case(slug=slug, title=title, shape=shape, body_html=body_html))
+        cases.append(Case(slug=slug, title=title, shape=shape, body_html=body_html, collection=collection))
         seen_slugs.add(slug)
         seen_sources.add(source_name)
 
@@ -141,7 +168,7 @@ def site_footer() -> str:
 """
 
 
-def render_index(cases: list[Case]) -> str:
+def render_index(cases: list[Case], collection: Collection = AI_COLLECTION) -> str:
     rows = "\n".join(
         f"""          <article class="case-list-row">
             <h2><a href="{case.route}">{escape(case.title)}</a></h2>
@@ -150,19 +177,19 @@ def render_index(cases: list[Case]) -> str:
     )
     return (
         page_head(
-            "AI security findings",
-            "Examples of findings from AI security assessments, showing what we tested, what happened and why it mattered.",
-            "/research/cases/",
+            collection.title,
+            collection.description,
+            collection.route,
             "website",
         )
         + site_header()
         + f"""    <main>
       <header class="research-index-hero case-index-hero">
         <a class="back-link" href="/research/">Research</a>
-        <h1>AI security findings.</h1>
-        <p>Examples of findings from AI security assessments, showing what we tested, what happened and why it mattered.</p>
+        <h1>{escape(collection.title)}.</h1>
+        <p>{escape(collection.description)}</p>
       </header>
-      <section class="case-index-list" aria-label="AI security findings">
+      <section class="case-index-list" aria-label="{escape(collection.title, quote=True)}">
 {rows}
       </section>
     </main>
@@ -179,7 +206,7 @@ def render_case(case: Case) -> str:
         + f"""    <main>
       <article class="research-article case-page">
         <header class="article-hero">
-          <a class="back-link" href="/research/cases/">AI security findings</a>
+          <a class="back-link" href="{case.collection.route}">{escape(case.collection.title)}</a>
           <p class="article-category">Security finding</p>
           <h1>{escape(case.title)}</h1>
         </header>
@@ -187,17 +214,17 @@ def render_case(case: Case) -> str:
 {case.body_html}
         </div>
       </article>
-      <div class="case-page-end"><a class="text-link" href="/research/cases/">All findings</a></div>
+      <div class="case-page-end"><a class="text-link" href="{case.collection.route}">All findings</a></div>
     </main>
 """
         + site_footer()
     )
 
 
-def extend_sitemap(output_root: Path, cases: list[Case]) -> None:
+def extend_sitemap(output_root: Path, cases: list[Case], collection: Collection = AI_COLLECTION) -> None:
     sitemap_path = output_root / "sitemap.xml"
     sitemap = sitemap_path.read_text(encoding="utf-8")
-    routes = ("/research/", "/research/cases/", *(case.route for case in cases))
+    routes = ("/research/", collection.route, *(case.route for case in cases))
     entries = "".join(
         f"  <url><loc>{CANONICAL_ORIGIN}{route}</loc></url>\n"
         for route in routes
@@ -217,16 +244,19 @@ def main() -> int:
     if not output_root.is_dir():
         parser.error(f"artifact directory does not exist: {output_root}")
 
-    cases = load_cases()
-    index_path = output_root / "research" / "cases" / "index.html"
-    index_path.parent.mkdir(parents=True, exist_ok=True)
-    index_path.write_text(render_index(cases), encoding="utf-8")
-    for case in cases:
-        page = output_root / "research" / "cases" / case.slug / "index.html"
-        page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text(render_case(case), encoding="utf-8")
-    extend_sitemap(output_root, cases)
-    print(f"Prepared {len(cases)} security findings and the index")
+    for collection in COLLECTIONS:
+        if not collection.published:
+            continue
+        cases = load_cases(collection)
+        index_path = output_root / collection.route.strip("/") / "index.html"
+        index_path.parent.mkdir(parents=True, exist_ok=True)
+        index_path.write_text(render_index(cases, collection), encoding="utf-8")
+        for case in cases:
+            page = output_root / case.route.strip("/") / "index.html"
+            page.parent.mkdir(parents=True, exist_ok=True)
+            page.write_text(render_case(case), encoding="utf-8")
+        extend_sitemap(output_root, cases, collection)
+        print(f"Prepared {len(cases)} {collection.title.lower()} and the index")
     return 0
 
 

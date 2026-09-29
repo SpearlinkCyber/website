@@ -16,3 +16,11 @@ __pycache__/
 /content/cases/case-07-tool-schema-disclosure.md
 /content/cases/case-09-progressive-session-conditioning.md
 /content/cases/case-10-refusal-phrasing-inversion.md
+
+# Internal writing guidance is local-only.
+/content/CASE_NOTE_STANDARD.md
+/docs/
+/content/*STANDARD.md
+
+# Web findings remain local drafts until explicitly selected for release.
+/content/web-cases/*.md
