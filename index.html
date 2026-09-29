@@ -27,7 +27,6 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/favicons/apple-touch-icon.png">
     <link rel="stylesheet" href="/assets/css/site.css">
     <script src="/assets/js/analytics.js" defer></script>
-    <script src="/assets/js/site.js" defer></script>
   </head>
   <body>
     <main id="main">
@@ -40,7 +39,7 @@
         <nav aria-label="Primary navigation">
           <a href="#services">Services</a>
           <a href="#products">Project Kickoff</a>
-          <a href="#evidence">Research</a>
+          <a href="/research/">Research</a>
           <a href="/about/">About</a>
         </nav>
 
@@ -82,7 +81,7 @@
             <p class="service-copy">Test identity, configuration, segmentation and monitoring controls across AWS, Azure and GCP environments.</p>
           </article>
           <article class="service-row">
-            <div class="service-name"><h3>AI application security</h3><p>LLM · RAG · Agentic systems</p></div>
+            <div class="service-name"><h3>AI security testing</h3><p>LLM · RAG · Agentic systems</p></div>
             <p class="service-copy">Test model-connected applications across prompt boundaries, retrieval, tool use and sensitive-data handling.</p>
           </article>
         </div>
@@ -91,20 +90,11 @@
       <section class="section ai-focus" id="ai-security">
         <div class="ai-focus-heading">
           <h2>AI security starts with the application around the model.</h2>
-          <a class="text-link" href="/articles/llm-security-part-2/">Read our AI security research</a>
+          <a class="text-link" href="/research/cases/">See example findings</a>
         </div>
         <div class="ai-focus-content">
           <p class="ai-focus-lead">We test prompt boundaries, retrieval, tools, identity, permissions and sensitive-data handling, including how those parts behave together.</p>
-          <div class="ai-focus-detail">
-            <article>
-              <h3>Research</h3>
-              <p>Published work examines model-connected applications, control boundaries and multi-turn attack paths.</p>
-            </article>
-            <article>
-              <h3>In assessments</h3>
-              <p>Our assessment platform operates alongside our consultants to map complex systems, trace attack paths across components and carry testing through to defensible evidence.</p>
-            </article>
-          </div>
+          <p class="ai-focus-support">Our assessment platform operates alongside our consultants to map complex systems, trace attack paths across components and carry testing through to defensible evidence.</p>
         </div>
       </section>
 
@@ -144,59 +134,12 @@
         </div>
       </section>
 
-      <section class="section evidence" id="evidence">
-        <div class="section-heading evidence-heading">
-          <h2>Research</h2>
-          <div class="evidence-intro">
-            <p>Technical notes on application security, cloud environments and defensive controls.</p>
-            <div class="research-controls" aria-label="Browse research articles">
-              <a class="research-all" href="/articles/">All research</a>
-              <div class="research-navigation">
-                <button type="button" data-research-previous aria-label="Previous articles" disabled>&larr;</button>
-                <button type="button" data-research-next aria-label="Next articles">&rarr;</button>
-              </div>
-            </div>
-          </div>
+      <section class="research-promo" id="evidence">
+        <div>
+          <h2>Research.</h2>
+          <p>Security findings and technical articles.</p>
         </div>
-        <div class="research-viewport" data-research-carousel tabindex="0" role="region" aria-label="Research articles">
-          <div class="research-list" id="research-list">
-            <article>
-              <p>AI SECURITY</p><h3>A multi-turn attack through the tool layer</h3>
-              <small>A controlled-lab attack chain through filters, tool calls and an unsafe template context.</small>
-              <a href="/articles/llm-security-part-2/">Read article</a>
-            </article>
-            <article>
-              <p>AI SECURITY</p><h3>LLM security starts with architecture</h3>
-              <small>Token streams, prompt boundaries and the controls around model-connected applications.</small>
-              <a href="/articles/llm-security-part-1/">Read article</a>
-            </article>
-            <article>
-              <p>CLOUD SECURITY</p><h3>AWS privilege escalation through SSRF and IAM</h3>
-              <small>A lab walkthrough tracing SSRF, exposed credentials, S3 access and IAM privilege escalation.</small>
-              <a href="/articles/aws-attack-vectors/">Read article</a>
-            </article>
-            <article>
-              <p>ENDPOINT SECURITY</p><h3>Testing EDR controls with custom shellcode runners</h3>
-              <small>A lab study of DLL unhooking, AMSI bypass and payload transformation against an enterprise EDR trial.</small>
-              <a href="/articles/enterprise-edr-evasion/">Read article</a>
-            </article>
-            <article>
-              <p>CLOUD SECURITY</p><h3>Azure privilege escalation through automation accounts</h3>
-              <small>An AzureGoat walkthrough covering SSRF, exposed application settings, RBAC discovery and runbook abuse.</small>
-              <a href="/articles/azure-attack-vectors/">Read article</a>
-            </article>
-            <article>
-              <p>CLOUD ARCHITECTURE</p><h3>Cross-account AWS database access</h3>
-              <small>A practical guide to VPC peering, IAM role assumption and Secrets Manager across AWS accounts.</small>
-              <a href="/articles/aws-cross-account-access/">Read article</a>
-            </article>
-            <article>
-              <p>ADVERSARY SIMULATION</p><h3>Building a reproducible red team lab</h3>
-              <small>A Windows and Active Directory lab for testing multi-step attack paths without destructive techniques.</small>
-              <a href="/articles/red-team-lab-setup/">Read article</a>
-            </article>
-          </div>
-        </div>
+        <a href="/research/">Explore research</a>
       </section>
 
       <section class="final-cta" id="contact">
@@ -207,7 +150,7 @@
 
       <footer class="site-footer">
         <a class="footer-brand" href="#top"><img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span></a>
-        <div><a href="#services">Services</a><a href="#products">Project Kickoff</a><a href="#evidence">Research</a><a href="/about/">About</a></div>
+        <div><a href="#services">Services</a><a href="#products">Project Kickoff</a><a href="/research/">Research</a><a href="/about/">About</a></div>
         <div><a href="mailto:sales@spearlinkcyber.com.au">sales@spearlinkcyber.com.au</a><span>© 2026 Spearlink Cyber</span></div>
       </footer>
     </main>

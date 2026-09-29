@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import re
 from html.parser import HTMLParser
@@ -28,7 +29,6 @@ HASH_LENGTH = 12
 FINGERPRINTED_ASSETS = (
     "assets/css/site.css",
     "assets/js/analytics.js",
-    "assets/js/site.js",
     "assets/img/brand/spearlink-wordmark.png",
     "assets/img/favicons/apple-touch-icon.png",
     "assets/img/favicons/favicon-16x16.png",
@@ -154,12 +154,35 @@ def main() -> int:
         "services/index.html",
         "contact/index.html",
         "research/index.html",
+        "research/cases/index.html",
         "research-insights/index.html",
         "coming-soon/index.html",
     )
     for relative_path in required:
         if not (root / relative_path).is_file():
             errors.append(f"missing required file: {relative_path}")
+
+    case_catalog = json.loads(
+        (Path(__file__).resolve().parent.parent / "content/cases/index.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    expected_case_slugs = {entry["slug"] for entry in case_catalog}
+    actual_case_slugs = {
+        path.parent.name
+        for path in (root / "research/cases").glob("*/index.html")
+    }
+    if actual_case_slugs != expected_case_slugs:
+        errors.append(
+            f"case pages differ from catalog: expected {sorted(expected_case_slugs)}, "
+            f"got {sorted(actual_case_slugs)}"
+        )
+    sitemap = (root / "sitemap.xml").read_text(encoding="utf-8")
+    for route in ("/research/", "/research/cases/", *(
+        f"/research/cases/{slug}/" for slug in sorted(expected_case_slugs)
+    )):
+        if f"<loc>https://spearlinkcyber.com.au{route}</loc>" not in sitemap:
+            errors.append(f"sitemap.xml: missing {route}")
 
     published_assets: dict[str, str] = {}
     for relative_path in FINGERPRINTED_ASSETS:
@@ -216,6 +239,9 @@ def main() -> int:
         root / "index.html",
         root / "404.html",
         root / "about/index.html",
+        root / "research/index.html",
+        root / "research/cases/index.html",
+        *sorted((root / "research/cases").glob("*/index.html")),
         *sorted((root / "articles").rglob("index.html")),
     ]
     for page in analytics_pages:
@@ -230,6 +256,9 @@ def main() -> int:
     social_pages = [
         root / "index.html",
         root / "about/index.html",
+        root / "research/index.html",
+        root / "research/cases/index.html",
+        *sorted((root / "research/cases").glob("*/index.html")),
         *sorted((root / "articles").rglob("index.html")),
     ]
     social_asset = published_assets.get(
@@ -267,23 +296,14 @@ def main() -> int:
             if metadata not in homepage_content:
                 errors.append("index.html: homepage positioning metadata missing")
                 break
-        expected_site_script = (
-            f"{base_path}/"
-            f"{published_assets.get('assets/js/site.js', 'assets/js/site.js')}"
-        )
-        if expected_site_script not in homepage_content:
-            errors.append("index.html: site script missing")
-
     redirect_targets = {
-        "services": "services",
-        "contact": "contact",
-        "research": "evidence",
-        "research-insights": "evidence",
-        "coming-soon": "products",
+        "services": f"{base_path}/#services",
+        "contact": f"{base_path}/#contact",
+        "research-insights": f"{base_path}/research/",
+        "coming-soon": f"{base_path}/#products",
     }
-    for route, fragment in redirect_targets.items():
+    for route, expected_redirect in redirect_targets.items():
         redirect = root / route / "index.html"
-        expected_redirect = f"{base_path}/#{fragment}"
         if redirect.is_file() and expected_redirect not in redirect.read_text(encoding="utf-8"):
             errors.append(f"{route}/index.html: {expected_redirect} redirect missing")
 

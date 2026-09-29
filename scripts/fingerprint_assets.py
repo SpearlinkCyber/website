@@ -21,7 +21,6 @@ LEAF_ASSETS = (
 CODE_ASSETS = (
     "assets/css/site.css",
     "assets/js/analytics.js",
-    "assets/js/site.js",
 )
 
 

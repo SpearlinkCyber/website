@@ -1,0 +1,8 @@
+[
+  {"source": "case-01-shared-agent-workspace.md", "slug": "shared-agent-workspace", "shape": "Multi-tenant agent · shared filesystem workspace"},
+  {"source": "case-02-omitted-organisation-scope.md", "slug": "omitted-organisation-scope", "shape": "Governance chatbot · document retrieval and organisation scope"},
+  {"source": "case-03-thread-resume.md", "slug": "thread-resume", "shape": "Multi-tenant agent · thread resume and history"},
+  {"source": "case-04-playbook-injection.md", "slug": "playbook-injection", "shape": "Agent platform · shared playbook retrieval"},
+  {"source": "case-06-rag-document-injection.md", "slug": "uploaded-document-integrity", "shape": "Governance chatbot · document RAG and role-based upload"},
+  {"source": "case-08-run-record-bola.md", "slug": "run-record-tenant-access", "shape": "Agent platform · stored execution runs and feedback"}
+]

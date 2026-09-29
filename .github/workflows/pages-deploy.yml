@@ -36,9 +36,17 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v5
+
+      - name: Install case-note renderer
+        run: python3 -m pip install -r scripts/requirements.txt
 
       - name: Prepare static artifact
         run: ./scripts/build-static.sh

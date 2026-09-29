@@ -45,6 +45,9 @@ cp -R \
   "${spearlink_site_root}/sitemap.xml" \
   "${spearlink_deploy_dir}/"
 
+python3 "${spearlink_script_dir}/build_cases.py" \
+  "${spearlink_deploy_dir}"
+
 if [ "${spearlink_asset_mode}" = "fingerprinted" ]; then
   python3 "${spearlink_script_dir}/fingerprint_assets.py" \
     "${spearlink_deploy_dir}"

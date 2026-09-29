@@ -10,3 +10,9 @@ __pycache__/
 *.swo
 .idea/
 .vscode/
+
+# Local-only finding drafts, excluded from the public repository.
+/content/cases/case-05-headless-approval-bypass.md
+/content/cases/case-07-tool-schema-disclosure.md
+/content/cases/case-09-progressive-session-conditioning.md
+/content/cases/case-10-refusal-phrasing-inversion.md
