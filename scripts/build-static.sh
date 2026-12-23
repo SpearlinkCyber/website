@@ -35,6 +35,7 @@ cp -R \
   "${spearlink_site_root}/about" \
   "${spearlink_site_root}/services" \
   "${spearlink_site_root}/contact" \
+  "${spearlink_site_root}/hello-operator" \
   "${spearlink_site_root}/research" \
   "${spearlink_site_root}/research-insights" \
   "${spearlink_site_root}/coming-soon" \

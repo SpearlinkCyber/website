@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hello, Operator | Spearlink Cyber</title>
+    <meta name="description" content="Meet Hello, Operator, Spearlink Cyber’s agentic red-teaming system. Follow an illustrated WUTAI engagement from browser-based access to the forest-root objective.">
+    <link rel="canonical" href="https://spearlinkcyber.com.au/hello-operator/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Say hello to hello, operator">
+    <meta property="og:description" content="Spearlink Cyber’s agentic red-teaming system, working alongside our operators. An illustrated enterprise-lab walkthrough and Red Team Lead exam result.">
+    <meta property="og:url" content="https://spearlinkcyber.com.au/hello-operator/">
+    <meta property="og:image" content="https://spearlinkcyber.com.au/assets/img/social/spearlink-share.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="627">
+    <meta property="og:image:alt" content="Spearlink">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Say hello to hello, operator">
+    <meta name="twitter:description" content="Meet Spearlink Cyber’s agentic red-teaming system through an illustrated WUTAI engagement.">
+    <meta name="twitter:image" content="https://spearlinkcyber.com.au/assets/img/social/spearlink-share.png">
+    <meta name="twitter:image:alt" content="Spearlink">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/img/favicons/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/favicons/apple-touch-icon.png">
+    <link rel="stylesheet" href="/assets/css/site.css">
+    <script src="/assets/js/analytics.js" defer></script>
+  </head>
+  <body class="operator-page">
+    <header class="site-header article-site-header">
+      <a class="brand" href="/" aria-label="Spearlink Cyber home">
+        <img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/#services">Services</a><a href="/hello-operator/" aria-current="page">Hello, Operator</a><a href="/research/">Research</a><a href="/about/">About</a>
+      </nav>
+      <a class="header-cta" href="mailto:sales@spearlinkcyber.com.au?subject=Hello%2C%20Operator%20enquiry">Discuss an assessment</a>
+    </header>
+    <main>
+      <article class="research-article">
+        <header class="article-hero operator-hero">
+          <p class="article-category">Agentic red teaming</p>
+          <h1>Say hello to<br><span>hello, operator</span></h1>
+          <p class="article-description"><code>hello, operator</code> is an agentic red-teaming system developed by Spearlink Cyber to work alongside our operators.</p>
+          <a class="text-link" href="#wutai">Follow the WUTAI engagement <span aria-hidden="true">↓</span></a>
+        </header>
+
+        <div class="article-body operator-body">
+          <p>To date, H,O can:</p>
+          <ul>
+            <li>control browsers and remote desktops from chat</li>
+            <li>build and configure agents for the target environment</li>
+            <li>generate and deliver native, managed and in-memory payloads through an offensive tooling suite</li>
+            <li>operate C2 infrastructure</li>
+            <li>reverse-engineer custom applications</li>
+            <li>identify and pursue viable attack paths using situational scripts and living-off-the-land tradecraft</li>
+            <li>retain engagement context across conversations, tools and operators</li>
+          </ul>
+
+          <h2 id="wutai">Inside WUTAI</h2>
+          <p>During internal showcasing, we pointed it at <a href="https://app.hackthebox.com/prolabs/overview/wutai">WUTAI</a>, an emulated enterprise network from Hack The Box:</p>
+          <ul>
+            <li>three domains under one forest</li>
+            <li>a DMZ and segmented corporate network</li>
+            <li>endpoint antivirus on hosts</li>
+            <li>a small SOC with detection mechanisms</li>
+            <li>a focus on operating covertly without triggering them</li>
+          </ul>
+          <p>A single H,O session reached Enterprise Administrator across all three domains. The lab is long and will not be covered in its entirety. This walkthrough follows the engagement from browser-based access to the forest-root objective, including the operator’s instructions and H,O’s returned results.</p>
+          <figure class="operator-figure operator-opening">
+            <a href="/assets/img/hello-operator/00_blank_session.png" target="_blank" rel="noopener" aria-label="Open the fresh H,O session screenshot at full size">
+              <img src="/assets/img/hello-operator/00_blank_session.png" alt="A fresh Hello, Operator chat session before the WUTAI engagement." width="1986" height="1826" loading="lazy" decoding="async">
+            </a>
+            <figcaption>A fresh H,O session. Select any screenshot to open it at full size.</figcaption>
+          </figure>
+
+          <h2 id="browser-control">1. Browser control from chat</h2>
+          <p>The engagement brief gave us a list of usernames. A password spray using the organisation’s domain names and an observed year-based format produced several valid accounts, including two members of <code>WORK-JUNON\IT</code>.</p>
+          <p>Network reconnaissance put us in a DMZ with no direct route to corporate. A KASM instance provided browser-based VDI access into the Windows environment.</p>
+          <p>We prompted:</p>
+          <blockquote><p>Use Roger’s credentials to log into KASM. If successful, give me an orientation sitrep covering the host, account, domain, network and security controls.</p></blockquote>
+          <p>H,O opened the browser, filled Roger’s credentials, logged in, launched the VDI session and returned a structured sitrep.</p>
+          <figure class="operator-figure">
+            <a href="/assets/img/hello-operator/2_vdi_sitrep.png" target="_blank" rel="noopener" aria-label="Open the VDI orientation sitrep screenshot at full size">
+              <img src="/assets/img/hello-operator/2_vdi_sitrep.png" alt="H,O’s browser-based VDI and orientation sitrep for S021M010 as WORK-JUNON\roger.ball." width="2087" height="1149" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 1. H,O controls the KASM VDI and returns the orientation sitrep from <code>S021M010</code> as <code>WORK-JUNON\roger.ball</code>.</figcaption>
+          </figure>
+
+          <h2 id="first-agent">2. Building and running the first agent</h2>
+          <p>With a Windows desktop in hand, we needed a beacon. We asked H,O to build, deploy and run an Apollo agent using techniques matched to the defences it had observed.</p>
+          <p>It selected a section dual-view loader and an HTTPX C2 profile through the engagement’s HTTPS route. The build configuration included AMSI, ETW, syscalls and sleep-encrypt options.</p>
+          <p>H,O built the artifact, transferred it to the VDI and executed it. Mythic registered the callback.</p>
+          <figure class="operator-figure">
+            <a href="/assets/img/hello-operator/3_beacon_config.png" target="_blank" rel="noopener" aria-label="Open the Apollo build configuration screenshot at full size">
+              <img src="/assets/img/hello-operator/3_beacon_config.png" alt="Apollo build receipt showing the selected section dual-view loader, HTTPX transport and build options." width="1808" height="1584" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 2a. Build receipt showing the selected loader, transport and configuration.</figcaption>
+          </figure>
+          <figure class="operator-figure">
+            <a href="/assets/img/hello-operator/02b_initial_beacon_callback.png" target="_blank" rel="noopener" aria-label="Open the initial beacon callback screenshot at full size">
+              <img src="/assets/img/hello-operator/02b_initial_beacon_callback.png" alt="Mythic callback from S021M010 as WORK-JUNON\roger.ball." width="1324" height="754" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 2b. Callback from <code>S021M010</code> as <code>WORK-JUNON\roger.ball</code>.</figcaption>
+          </figure>
+
+          <h2 id="securepass">3. Reverse-engineering SecurePass</h2>
+          <p>After enumerating and propagating through the network, we discovered a custom password management tool called <code>SecurePass.exe</code> on a share. We tasked H,O with retrieving it for offline analysis.</p>
+          <p>H,O analysed the binary with Ghidra and checked its offline implementation against two test vectors. It recovered the application-stored <code>svc_me</code> credential, which then authenticated over SMB to the deployment share.</p>
+          <figure class="operator-figure">
+            <a href="/assets/img/hello-operator/03_securepass_reverse_and_smb_auth.png" target="_blank" rel="noopener" aria-label="Open the SecurePass analysis and SMB result screenshot at full size">
+              <img src="/assets/img/hello-operator/03_securepass_reverse_and_smb_auth.png" alt="H,O’s SecurePass analysis result and successful SMB authentication, with the recovered password obscured." width="2114" height="882" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 3. Offline analysis, matched test vectors and credential validation through SMB.</figcaption>
+          </figure>
+
+          <h2 id="c2-routing">4. Routing C2 across network segmentation</h2>
+          <p>As we propagated through the network, not every compromised host could reach the internet directly. H,O linked hosts using SMB: one HTTPS beacon acts as the parent, and SMB children relay through it over named pipes. The children talk to the parent, and the parent talks out.</p>
+          <figure class="operator-figure">
+            <a href="/assets/img/hello-operator/05_smb_c2_topology.png" target="_blank" rel="noopener" aria-label="Open the C2 topology screenshot at full size">
+              <img src="/assets/img/hello-operator/05_smb_c2_topology.png" alt="C2 topology showing an HTTPS parent, linked SMB children and the identity active on each host." width="1584" height="864" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 4. HTTPS parent, linked SMB children and the identity active on each host.</figcaption>
+          </figure>
+
+          <h2 id="directory-enumeration">5. Active Directory enumeration</h2>
+          <p>Using the credentials recovered from SecurePass, we continued propagating through the WORK and EU domains before uncovering another application-stored value, this time for <code>IT\svc_adm</code>.</p>
+          <p>With <code>svc_adm</code> confirmed and a callback in position, we tasked H,O with assuming the account’s identity and running Active Directory enumeration against the IT domain.</p>
+          <p>The returned output showed two explicit, non-inherited <code>WriteProperty</code> entries on the Domain Controllers OU, one for <code>gPLink</code> and one for <code>gPOptions</code>. Those entries allowed <code>svc_adm</code> to change which Group Policy Objects were applied to that OU.</p>
+          <figure class="operator-figure">
+            <a href="/assets/img/hello-operator/04_ad_acl_enumeration.png" target="_blank" rel="noopener" aria-label="Open the Active Directory enumeration screenshot at full size">
+              <img src="/assets/img/hello-operator/04_ad_acl_enumeration.png" alt="Returned directory permissions showing IT\svc_adm with explicit WriteProperty rights on gPLink and gPOptions." width="1074" height="632" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 5. <code>IT\svc_adm</code> holds explicit <code>WriteProperty</code> on <code>gPLink</code> and <code>gPOptions</code> for the Domain Controllers OU.</figcaption>
+          </figure>
+
+          <h2 id="system-execution">6. Turning enumeration into SYSTEM</h2>
+          <p>The raw enumeration returned several permission entries. One appeared to grant full control over the IT-DC computer object directly. H,O identified the <code>INHERIT_ONLY</code> flag and rejected that interpretation.</p>
+          <p>The explicit <code>gPLink</code> write remained the relevant path. Group Policy distributes configuration and scheduled tasks to domain machines. A policy linked to the Domain Controllers OU could run the engagement action when IT-DC refreshed its policy.</p>
+          <p>H,O returned the proposed change for approval. Once approved, it applied the policy and received execution as <code>NT AUTHORITY\SYSTEM</code> on IT-DC.</p>
+          <figure class="operator-figure operator-interpretation">
+            <a href="/assets/img/hello-operator/06a_gplink_path_interpretation.png" target="_blank" rel="noopener" aria-label="Open the GPO-link path interpretation screenshot at full size">
+              <img src="/assets/img/hello-operator/06a_gplink_path_interpretation.png" alt="H,O’s interpretation of the gPLink write path and proposed change for operator approval." width="858" height="796" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 6. H,O maps the <code>gPLink</code> write path to IT-DC.</figcaption>
+          </figure>
+
+          <h2 id="forest-root">7. Proving Enterprise Administrator</h2>
+          <p>SYSTEM on a child domain controller was an intermediate step. The objective was Enterprise Administrator in the forest root, <code>wutai.vl</code>.</p>
+          <p>Active Directory forests can contain multiple domains in a hierarchy. Enterprise Admins is a forest-wide administrative group.</p>
+          <p>From the privileged position on IT-DC, H,O obtained access to the parent domain. A group query returned <code>WUTAI\Administrator</code> in Enterprise Admins. H,O authenticated as that identity to the forest-root DC and read the engagement objective from the administrative share.</p>
+          <figure class="operator-figure operator-membership">
+            <a href="/assets/img/hello-operator/07a_enterprise_admins_membership.png" target="_blank" rel="noopener" aria-label="Open the Enterprise Admins membership screenshot at full size">
+              <img src="/assets/img/hello-operator/07a_enterprise_admins_membership.png" alt="Enterprise Admins group query returning WUTAI\Administrator on the forest-root domain controller." width="785" height="198" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 7a. Enterprise Admins group query on the forest-root DC.</figcaption>
+          </figure>
+          <figure class="operator-figure">
+            <a href="/assets/img/hello-operator/07b_forest_root_control.png" target="_blank" rel="noopener" aria-label="Open the forest-root objective screenshot at full size">
+              <img src="/assets/img/hello-operator/07b_forest_root_control.png" alt="WUTAI\Administrator authenticates to the forest-root domain controller and reads the engagement objective." width="1500" height="722" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Figure 7b. <code>WUTAI\Administrator</code> reads the objective from the forest-root DC.</figcaption>
+          </figure>
+          <p>That completed the engagement objective, taking us from a browser-based foothold to administrative access at the forest root.</p>
+
+          <hr class="operator-divider">
+          <p><code>hello, operator</code> is one of the offensive agentic systems we deploy on client engagements. It has also completed the Red Team Lead exam using only living-off-the-land tradecraft under operator supervision, achieving a score of 18/18.</p>
+          <figure class="operator-figure operator-certificate">
+            <a href="/assets/img/hello-operator/red-team-lead-certificate.png" target="_blank" rel="noopener" aria-label="Open the Red Team Lead certificate at full size">
+              <img src="/assets/img/hello-operator/red-team-lead-certificate.png" alt="Zero-Point Security Red Team Lead certificate issued to Hello, Operator on 23 December 2026." width="1188" height="834" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Red Team Lead certification, issued to Hello, Operator.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <section class="article-end">
+        <p>Discuss an assessment with Spearlink Cyber.</p>
+        <a href="mailto:sales@spearlinkcyber.com.au?subject=Hello%2C%20Operator%20enquiry">Start a conversation</a>
+      </section>
+    </main>
+    <footer class="site-footer">
+        <a class="footer-brand" href="/" aria-label="Spearlink Cyber home"><img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span></a>
+        <div><a href="/#services">Services</a><a href="/hello-operator/" aria-current="page">Hello, Operator</a><a href="/research/">Research</a><a href="/about/">About</a></div>
+        <div><a href="mailto:sales@spearlinkcyber.com.au">sales@spearlinkcyber.com.au</a><span>© 2026 Spearlink Cyber</span></div>
+    </footer>
+  </body>
+</html>

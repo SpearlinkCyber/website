@@ -153,6 +153,7 @@ def main() -> int:
         "about/index.html",
         "services/index.html",
         "contact/index.html",
+        "hello-operator/index.html",
         "research/index.html",
         "research/cases/index.html",
         "research-insights/index.html",
@@ -178,7 +179,7 @@ def main() -> int:
             f"got {sorted(actual_case_slugs)}"
         )
     sitemap = (root / "sitemap.xml").read_text(encoding="utf-8")
-    for route in ("/research/", "/research/cases/", *(
+    for route in ("/hello-operator/", "/research/", "/research/cases/", *(
         f"/research/cases/{slug}/" for slug in sorted(expected_case_slugs)
     )):
         if f"<loc>https://spearlinkcyber.com.au{route}</loc>" not in sitemap:
@@ -239,6 +240,7 @@ def main() -> int:
         root / "index.html",
         root / "404.html",
         root / "about/index.html",
+        root / "hello-operator/index.html",
         root / "research/index.html",
         root / "research/cases/index.html",
         *sorted((root / "research/cases").glob("*/index.html")),
@@ -256,6 +258,7 @@ def main() -> int:
     social_pages = [
         root / "index.html",
         root / "about/index.html",
+        root / "hello-operator/index.html",
         root / "research/index.html",
         root / "research/cases/index.html",
         *sorted((root / "research/cases").glob("*/index.html")),

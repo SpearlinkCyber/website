@@ -151,7 +151,7 @@ def page_head(title: str, description: str, route: str, page_type: str) -> str:
 def site_header() -> str:
     return """    <header class="site-header article-site-header">
       <a class="brand" href="/" aria-label="Spearlink Cyber home"><img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span></a>
-      <nav aria-label="Primary navigation"><a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/research/" aria-current="page">Research</a><a href="/about/">About</a></nav>
+      <nav aria-label="Primary navigation"><a href="/#services">Services</a><a href="/hello-operator/">Hello, Operator</a><a href="/research/" aria-current="page">Research</a><a href="/about/">About</a></nav>
       <a class="header-cta" href="mailto:sales@spearlinkcyber.com.au?subject=Assessment%20enquiry">Discuss an assessment</a>
     </header>
 """
@@ -160,7 +160,7 @@ def site_header() -> str:
 def site_footer() -> str:
     return """    <footer class="site-footer">
       <a class="footer-brand" href="/"><img src="/assets/img/brand/spearlink-wordmark.png" alt="Spearlink"><span>CYBER</span></a>
-      <div><a href="/#services">Services</a><a href="/#products">Project Kickoff</a><a href="/research/">Research</a><a href="/about/">About</a></div>
+      <div><a href="/#services">Services</a><a href="/hello-operator/">Hello, Operator</a><a href="/research/">Research</a><a href="/about/">About</a></div>
       <div><a href="mailto:sales@spearlinkcyber.com.au">sales@spearlinkcyber.com.au</a><span>© 2026 Spearlink Cyber</span></div>
     </footer>
   </body>
