@@ -290,7 +290,7 @@ def main() -> int:
         if "id=\"main\"" not in homepage_content:
             errors.append("index.html: #main target missing")
         for metadata in (
-            '<title>Spearlink Cyber | Penetration Testing and Security Assurance</title>',
+            '<title>Spearlink Cyber | Security Testing, Red Teaming and Strategy</title>',
             '<meta property="og:title" content="Spearlink Cyber">',
             '<meta property="og:description" content="Security work that stands up to scrutiny.">',
             '<meta name="twitter:title" content="Spearlink Cyber">',
